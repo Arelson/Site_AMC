@@ -15,8 +15,10 @@
 }
 
 .equipe-header-conteudo h1 {
-    font-size: 2.8rem;
-    margin-bottom: 15px;
+    font-family: Georgia, serif;
+    font-size: 42px;
+    margin: 0 0 15px 0;
+    font-weight: 400;
 }
 
 .equipe-header-conteudo p {
