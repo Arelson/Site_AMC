@@ -56,6 +56,12 @@ export default function Blog() {
       setPaginaAtual(1);
     }
   };
+
+  const getBannerUrl = (banner) => {
+    if (!banner) return 'https://placehold.co/400x220/e2e8f0/1a1a40?text=AMC';
+    if (banner.startsWith('http') || banner.startsWith('data:image')) return banner;
+    return `${apiURL}${banner.startsWith('/') ? '' : '/'}${banner}`
+  }
   
   return (
     <div className ='feed-blog-container'>
@@ -83,7 +89,7 @@ export default function Blog() {
           <div key={post.id} className='blog-card'>
             <div className='blog-card-banner'>
               <img
-                src={post.banner || 'https://placehold.co/400x220/e2e8f0/1a1a40?text=AMC'} // Exibe uma imagem padrão se o banner estiver vazio
+                src={getBannerUrl(post.banner)} // Exibe uma imagem padrão se o banner estiver vazio
                 alt={post.title}
                 onError={(e) => {
                   e.target.onerror = null; 

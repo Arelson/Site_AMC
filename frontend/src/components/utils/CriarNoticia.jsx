@@ -164,6 +164,8 @@ export default function CriarNoticia({ voltarParaLista }) {
     // Se o usuário selecionou um arquivo, anexa no FormData. O backend (Multer) pega daqui.
     if (bannerFile) {
       formData.append('banner', bannerFile);
+    } else if (bannerUrl) {
+      formData.append('bannerUrl', bannerUrl);
     }
     if (pdfFile) {
       formData.append('pdf', pdfFile);
