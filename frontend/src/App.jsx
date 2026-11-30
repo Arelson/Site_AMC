@@ -14,8 +14,9 @@ import PortalEventos from './pages/PortalEventos.jsx';
 import EventPage from './pages/EventPage.jsx';
 import MembroPage from './pages/MembroPage.jsx';
 import EventoForm from './components/EventoForm.jsx';
-import PerfilPage from './pages/PerfilPage.jsx'
-import Articles from './pages/ArtigoPublico.jsx'
+import PerfilPage from './pages/PerfilPage.jsx';
+import Articles from './pages/ArtigoPublico.jsx';
+import HomePage from './pages/Home.jsx';
 //endregion
 
 
@@ -43,7 +44,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         {/*MARK:ROTAS PÚBLICAS */}
-        <Route path="/" element={<Login />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path='/login' element={ <Login /> } />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/noticias" element={<PortalNoticias />} />
         <Route path="/post" element={<Publicacoes />}/>
