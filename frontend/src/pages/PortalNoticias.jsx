@@ -3,6 +3,7 @@ import Header from '../components/layouts/Header.jsx';
 import Footer from '../components/layouts/Footer.jsx';
 import { useNavigate } from 'react-router-dom';
 import './PortalNoticias.css';
+import { Calendar, Search } from 'lucide-react';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -84,7 +85,7 @@ export default function PortalNoticias() {
 
       <section className="portal-barra-controle">
         <div className="busca-wrapper">
-          <span className="busca-icone">🔍</span>
+          <span className="busca-icone"><Search size={20}/></span>
           <input
             type="text"
             className="busca-input"
@@ -155,7 +156,7 @@ export default function PortalNoticias() {
               </div>
 
               <div className="card-conteudo">
-                <div className="card-data">📅 {dataCard}</div>
+                <div className="card-data"><Calendar size={20} /> {dataCard}</div>
                 <h2 className="card-titulo">{noticia.title}</h2>
                 <p className="card-resumo">{removerTagsHTML(noticia.content)}</p>
                 <button 

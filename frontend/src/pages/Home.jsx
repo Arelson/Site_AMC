@@ -421,10 +421,6 @@ export default function HomePage() {
         <section className="home-secao home-parcerias-secao">
           <div className="home-container">
             <div className="parcerias-cabecalho-central">
-              <span className="secao-etiqueta">
-                <Handshake size={16} />
-                Rede de Apoio & Colaboração
-              </span>
               <h2 className="secao-titulo">Nossas Parcerias</h2>
               <p className="secao-subtitulo">
                 Instituições comprometidas com o desenvolvimento científico, tecnológico e
