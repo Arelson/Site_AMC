@@ -14,6 +14,13 @@ import {
 import Header from '../components/layouts/Header.jsx';
 import Footer from '../components/layouts/Footer.jsx';
 import './Home.css';
+import logo_FAPEMA from '../assets/logo-FAPEMA-AZUL-1.png';
+import logo_maXX from '../assets/MAxx.png';
+import logo_SEMED from '../assets/Logo_SEMED_AXIXA.png';
+import logo_UFMA from '../assets/logo_ufma.png';
+import logo_ifma from '../assets/logo_ifma.png';
+import logo_creama from '../assets/LOGO-CREA-MA.png';
+import logo_UEMA from '../assets/logo-uema-site.png';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -21,48 +28,55 @@ const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const AMIGOS_DA_CIENCIA = [
   {
     id: 1,
-    nome: 'Instituição Parceira 1',
-    sigla: 'IP1',
-    descricao: 'Apoio institucional ao fomento científico e tecnológico no Maranhão.',
-    logo: '' // Ex: import logoFapema from '../assets/parceiros/fapema.png'
+    nome: 'Fundação de Amparo à Pesquisa e ao Desenvolvimento Científico e Tecnológico do Maranhão',
+    sigla: 'FAPEMA',
+    logo: logo_FAPEMA, // Ex: import logoParceiro1 from '../assets/parceiros/logo1.png'
+    url: 'https://www.fapema.br/'
   },
   {
     id: 2,
-    nome: 'Instituição Parceira 2',
-    sigla: 'IP2',
-    descricao: 'Incentivo a projetos de pesquisa, extensão e divulgação científica.',
-    logo: ''
-  },
-  {
-    id: 3,
-    nome: 'Instituição Parceira 3',
-    sigla: 'IP3',
-    descricao: 'Parceiro mantenedor de eventos acadêmicos e publicações.',
-    logo: ''
+    nome: 'MaXX telecomunicações',
+    sigla: 'MAXX',
+    logo: logo_maXX,
+    url: 'https://www.sejamaxx.com.br/'
   }
 ];
 
 const ACORDOS_COOPERACAO = [
   {
     id: 1,
-    nome: 'Universidade Federal do Maranhão',
-    sigla: 'UFMA',
-    objeto: 'Cooperação acadêmica, científica e tecnológica em pesquisa e extensão.',
-    logo: ''
+    nome: 'Secretaria Municipal de Educação de Axixá',
+    sigla: 'SEMED',
+    logo: logo_SEMED,
+    url: 'https://axixa.ma.gov.br/semed'
   },
   {
     id: 2,
-    nome: 'Universidade Estadual do Maranhão',
-    sigla: 'UEMA',
-    objeto: 'Intercâmbio de pesquisadores, eventos científicos e projetos conjuntos.',
-    logo: ''
+    nome: 'Universidade Federal do Maranhão',
+    sigla: 'UFMA',
+    logo: logo_UFMA,
+    url: 'https://portalpadrao.ufma.br/'
   },
   {
     id: 3,
     nome: 'Instituto Federal do Maranhão',
     sigla: 'IFMA',
-    objeto: 'Fomento à iniciação científica, inovação e divulgação do conhecimento.',
-    logo: ''
+    logo: logo_ifma,
+    url: 'https://portal.ifma.edu.br'
+  },
+  {
+    id: 4,
+    nome: 'Conselho Regional de Egenharia e Agronomia do Maranhão',
+    sigla: 'CREA-MA',
+    logo: logo_creama,
+    url: 'https://www.creama.org.br/'
+  },
+  {
+    id: 5,
+    nome: 'Universidade Estadual do Maranhão',
+    sigla: 'UEMA',
+    logo: logo_UEMA,
+    url: 'https://www.uema.br/'
   }
 ];
 
@@ -431,22 +445,23 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="parceria-grid">
+              <div className="parceria-logos-grid">
                 {AMIGOS_DA_CIENCIA.map((parceiro) => (
-                  <div key={parceiro.id} className="parceria-card parceria-card-ouro">
-                    <div className="parceria-logo-area">
-                      {parceiro.logo ? (
-                        <img src={parceiro.logo} alt={parceiro.nome} className="parceria-logo-img" />
-                      ) : (
-                        <div className="parceria-logo-sigla ouro">{parceiro.sigla}</div>
-                      )}
-                    </div>
-                    <div className="parceria-info">
-                      <span className="parceria-selo-ouro">Amigo da Ciência</span>
-                      <h4>{parceiro.nome}</h4>
-                      <p>{parceiro.descricao}</p>
-                    </div>
-                  </div>
+                  <a
+                    key={parceiro.id}
+                    href={parceiro.url || '#'}
+                    target={parceiro.url ? '_blank' : undefined}
+                    rel={parceiro.url ? 'noopener noreferrer' : undefined}
+                    className="parceria-logo-card parceria-logo-card-ouro"
+                    title={parceiro.nome}
+                    aria-label={`Acessar site de ${parceiro.nome}`}
+                  >
+                    {parceiro.logo ? (
+                      <img src={parceiro.logo} alt={parceiro.nome} className="parceria-logo-img" />
+                    ) : (
+                      <span className="parceria-logo-fallback ouro">{parceiro.sigla}</span>
+                    )}
+                  </a>
                 ))}
               </div>
             </div>
@@ -464,22 +479,23 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="parceria-grid">
+              <div className="parceria-logos-grid">
                 {ACORDOS_COOPERACAO.map((acordo) => (
-                  <div key={acordo.id} className="parceria-card parceria-card-azul">
-                    <div className="parceria-logo-area">
-                      {acordo.logo ? (
-                        <img src={acordo.logo} alt={acordo.nome} className="parceria-logo-img" />
-                      ) : (
-                        <div className="parceria-logo-sigla azul">{acordo.sigla}</div>
-                      )}
-                    </div>
-                    <div className="parceria-info">
-                      <span className="parceria-selo-azul">Cooperação Técnica</span>
-                      <h4>{acordo.nome}</h4>
-                      <p>{acordo.objeto}</p>
-                    </div>
-                  </div>
+                  <a
+                    key={acordo.id}
+                    href={acordo.url || '#'}
+                    target={acordo.url ? '_blank' : undefined}
+                    rel={acordo.url ? 'noopener noreferrer' : undefined}
+                    className="parceria-logo-card parceria-logo-card-azul"
+                    title={acordo.nome}
+                    aria-label={`Acessar site de ${acordo.nome}`}
+                  >
+                    {acordo.logo ? (
+                      <img src={acordo.logo} alt={acordo.nome} className="parceria-logo-img" />
+                    ) : (
+                      <span className="parceria-logo-fallback azul">{acordo.sigla}</span>
+                    )}
+                  </a>
                 ))}
               </div>
             </div>

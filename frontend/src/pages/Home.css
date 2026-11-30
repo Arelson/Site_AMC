@@ -604,6 +604,82 @@
     color: var(--amc-navy);
 }
 
+.parceria-logos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 20px;
+}
+
+.parceria-logo-card {
+    height: 115px;
+    background-color: #ffffff;
+    border: 1px solid var(--amc-border);
+    border-radius: 12px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(26, 26, 64, 0.04);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.parceria-logo-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(26, 26, 64, 0.1);
+}
+
+.parceria-logo-card-ouro:hover {
+    border-color: var(--amc-gold);
+}
+
+.parceria-logo-card-azul:hover {
+    border-color: var(--amc-navy);
+}
+
+.parceria-logo-img {
+    max-width: 100%;
+    max-height: 76px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.parceria-logo-card:hover .parceria-logo-img {
+    transform: scale(1.06);
+}
+
+.parceria-logo-fallback {
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: 0.06em;
+    padding: 10px 18px;
+    border-radius: 8px;
+}
+
+.parceria-logo-fallback.ouro {
+    background-color: rgba(212, 175, 55, 0.16);
+    color: #8f6f0d;
+}
+
+.parceria-logo-fallback.azul {
+    background-color: rgba(26, 26, 64, 0.09);
+    color: var(--amc-navy);
+}
+
+@media (max-width: 680px) {
+    .parceria-logos-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }
+
+    .parceria-logo-card {
+        height: 96px;
+        padding: 14px;
+    }
+}
+
 /* ================= ANIMAÇÕES ================= */
 @keyframes fadeSlideUp {
     from {
