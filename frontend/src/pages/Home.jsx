@@ -383,8 +383,8 @@ export default function HomePage() {
           icone={<Newspaper size={16} />}
           itens={noticias}
           loading={loading}
-          rotaLista="/noticia"
-          rotaDetalhe="/noticia"
+          rotaLista="/noticias"
+          rotaDetalhe="/noticias"
           intervaloMs={4500}
           fundoAlternado={false}
         />
