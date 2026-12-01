@@ -27,7 +27,7 @@ export const criarArtigo = async (req, res) => {
     // Caminho Físico absoluto (onde o Node vai SALVAR o arquivo de verdade)
     const pastaDestinoImagens = path.resolve(
       __dirname,
-      "..",
+      "..", '..', '..',
       "uploads",
       "imagens",
     );

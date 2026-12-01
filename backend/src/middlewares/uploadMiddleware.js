@@ -146,3 +146,33 @@ export const uploadPost = multer({
   fileFilter: filterPost,
   limits: { fileSize: 10 * 1024 * 1024 }, // Limite de 10MB (para comportar PDFs maiores se necessário)
 });
+
+const documentsStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const folder = path.resolve(__dirname, '..', '..', '..', 'uploads', 'documents');
+
+    if (!fs.existsSync(folder)) {
+      fs.mkdirSync(folder, { recursive: true });
+    }
+
+    cb(null, folder);
+  },
+
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const cleanName = file.originalname.replace(/\s+/g, '_');
+    cb(null, `doc-${uniqueSuffix}-${cleanName}`);
+  }
+});
+
+export const uploadDocument = multer({
+  storage: documentsStorage,
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'application/pdf') {
+      cb(null, true);
+    } else {
+      cb(new Error('Apenas PDF são permitidos.'))
+    }
+  }
+})

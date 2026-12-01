@@ -1,0 +1,13 @@
+import express from 'express';
+import { createDocs, listDocuments, deleteDocs } from '../controllers/PublicDocsController.js';
+import { verifyToken, isAdmin } from '../middlewares/authmiddleware.js'; // Ajuste conforme seu middleware
+import { uploadDocument } from '../middlewares/uploadMiddleware.js';
+
+const router = express.Router();
+// 1. Rotas Públicas Fixas
+router.get('/', listDocuments);
+
+router.post('/', isAdmin, verifyToken, uploadDocument.single('arquivo'), createDocs);
+router.delete('/:id', isAdmin, verifyToken, deleteDocs);
+
+export default router;
