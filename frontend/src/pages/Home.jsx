@@ -384,7 +384,7 @@ export default function HomePage() {
           itens={noticias}
           loading={loading}
           rotaLista="/noticias"
-          rotaDetalhe="/noticias"
+          rotaDetalhe="/noticia"
           intervaloMs={4500}
           fundoAlternado={false}
         />
