@@ -1,0 +1,161 @@
+.doc-header-esquerda {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.btn-voltar-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #1a1a40;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-voltar-doc:hover {
+  background-color: #f1f5f9;
+  border-color: #1a1a40;
+}
+
+.doc-campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doc-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.doc-select {
+  cursor: pointer;
+  background-color: #ffffff;
+}
+
+.doc-pdf-area {
+  background-color: #f9fafb;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.doc-pdf-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.doc-pdf-icone {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.doc-pdf-icone.ativo {
+  color: #dc2626;
+}
+
+.doc-pdf-detalhes {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.doc-pdf-nome {
+  font-weight: 600;
+  color: #1f2937;
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-pdf-tamanho {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.doc-pdf-placeholder {
+  color: #6b7280;
+  font-size: 0.92rem;
+}
+
+.doc-pdf-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-upload-pdf {
+  background-color: #dc2626;
+}
+
+.btn-upload-pdf:hover {
+  background-color: #b91c1c;
+}
+
+.btn-remover-pdf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+  background-color: #fef2f2;
+  color: #dc2626;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.btn-remover-pdf:hover {
+  background-color: #fee2e2;
+}
+
+.doc-descricao-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.doc-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #1f2937;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.doc-textarea:focus {
+  border-color: #1a1a40;
+}
+
+.btn-publicar:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

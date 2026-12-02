@@ -29,7 +29,7 @@ const apagarArquivoFisico = (caminhoRelativo) => {
 };
 
 export const createDocs = async (req, res) => {
-    const { titulo, desc, categoria, nomeAqv } = req.body;
+    const { titulo, desc, categoria } = req.body;
     const PDFfile = req.file;
 
     if (!PDFfile) {
@@ -39,6 +39,7 @@ export const createDocs = async (req, res) => {
     }
 
     const PDFurl = `/uploads/documents/${PDFfile.filename}`
+    const nomeAqv = PDFfile.originalname;
 
     try {
         const newDocs = await prisma.publicDocument.create({
@@ -59,9 +60,9 @@ export const createDocs = async (req, res) => {
             { title: "Documento criado" }
         );
     
-        return res.staus(201).json(newDocs)
+        return res.status(201).json(newDocs)
     } catch (e) {
-        console.error("Erro ao criar o documento:", error);
+        console.error("Erro ao criar o documento:", e);
         return res.status(500).json({
             error: "Erro interno ao processar o documento.",
         });

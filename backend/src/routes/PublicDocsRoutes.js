@@ -7,7 +7,13 @@ const router = express.Router();
 // 1. Rotas Públicas Fixas
 router.get('/', listDocuments);
 
-router.post('/', isAdmin, verifyToken, uploadDocument.single('arquivo'), createDocs);
+router.post(
+  "/",
+  verifyToken,
+  isAdmin,
+  uploadDocument.single("arquivo"),
+  createDocs,
+);
 router.delete('/:id', isAdmin, verifyToken, deleteDocs);
 
 export default router;
