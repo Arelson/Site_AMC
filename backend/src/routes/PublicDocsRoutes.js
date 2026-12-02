@@ -14,6 +14,6 @@ router.post(
   uploadDocument.single("arquivo"),
   createDocs,
 );
-router.delete('/:id', isAdmin, verifyToken, deleteDocs);
+router.delete("/:id", verifyToken, isAdmin, deleteDocs);
 
 export default router;

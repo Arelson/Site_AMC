@@ -70,21 +70,22 @@ export const createDocs = async (req, res) => {
 };
 
 export const deleteDocs = async (req, res) => {
-    const id = req.params;
+    const { id } = req.params;
+    const DocsID = Number(id);
 
-    if (isNaN(id)) {
+    if (isNaN(DocsID)) {
         return res.status(400).json({ error: "ID do documento inválido." });
     }
 
     try {
-        const docs = await prisma.publicDocument.findUnique({ where: {id: Number(id)} });
+        const docs = await prisma.publicDocument.findUnique({ where: {id: DocsID} });
         if (!docs) {
             return res.staus(404).json({error: "Documento não encontrado ou ja deletado"})
         }
 
         apagarArquivoFisico(docs.fileUrl);
 
-        await prisma.publicDocument.delete({ where: { id: Number(id) } });
+        await prisma.publicDocument.delete({ where: { id: Number(DocsID) } });
         
         await logAction(req.userId, "DELETE", "docs", null, {
             title: "Documento deletado",
