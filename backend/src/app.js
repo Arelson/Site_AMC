@@ -9,6 +9,7 @@ import newsRoutes from './routes/newsRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
 import articleRoutes from './routes/articleRoutes.js';
 import logRoutes from './routes/logRoutes.js';
+import PublicDocsRoutes from './routes/PublicDocsRoutes.js';
 import path from 'path';
 import {fileURLToPath} from 'url'
 
@@ -39,5 +40,6 @@ app.use('/api/news', newsRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/article', articleRoutes);
 app.use('/api/logs', logRoutes);
+app.use('/api/docs', PublicDocsRoutes);
 
 export default app;

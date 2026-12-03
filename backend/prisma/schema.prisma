@@ -148,6 +148,16 @@ model ActionLog {
   user      User     @relation(fields: [userId], references: [id])
 }
 
+model PublicDocument {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  category    String   // Ex: "Estatuto", "Edital", "Ata", "Resolução", "Relatório"
+  fileUrl     String   // Ex: "/uploads/documents/1733000000-estatuto.pdf"
+  fileName    String?  // Nome original do arquivo para exibição/download
+  createdAt   DateTime @default(now())
+}
+
 enum Role {
   MEMBER
   ADMIN

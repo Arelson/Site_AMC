@@ -1,0 +1,442 @@
+.docs-page-wrapper {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #f8fafc;
+    color: #1f2937;
+}
+
+.docs-container {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* ================= CABEÇALHO DA PÁGINA ================= */
+.docs-hero {
+    background: linear-gradient(135deg, #11112b 0%, #1a1a40 60%, #2b2b63 100%);
+    color: #ffffff;
+    padding: 58px 0 48px;
+    border-bottom: 4px solid #d4af37;
+}
+
+.docs-hero-badge {
+    display: inline-block;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background-color: rgba(212, 175, 55, 0.18);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: #f6dc7a;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 14px;
+}
+
+.docs-hero-titulo {
+    margin: 0 0 10px;
+    font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.docs-hero-subtitulo {
+    margin: 0;
+    max-width: 680px;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+}
+
+/* ================= CONTEÚDO E FILTROS ================= */
+.docs-conteudo-principal {
+    flex: 1;
+    padding: 40px 0 76px;
+}
+
+.docs-filtros-bloco {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+    box-shadow: 0 4px 12px rgba(26, 26, 64, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.docs-busca-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 14px;
+    height: 46px;
+    background-color: #f8fafc;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.docs-busca-box:focus-within {
+    border-color: #1a1a40;
+    background-color: #ffffff;
+}
+
+.docs-busca-icone {
+    color: #64748b;
+    flex-shrink: 0;
+}
+
+.docs-busca-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.96rem;
+    color: #1f2937;
+}
+
+.docs-busca-limpar {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 4px;
+}
+
+.docs-busca-limpar:hover {
+    color: #1a1a40;
+}
+
+.docs-categorias-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.docs-cat-pill {
+    padding: 7px 15px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.docs-cat-pill:hover {
+    border-color: #1a1a40;
+    color: #1a1a40;
+}
+
+.docs-cat-pill.ativa {
+    background-color: #1a1a40;
+    border-color: #1a1a40;
+    color: #ffffff;
+}
+
+.docs-contador {
+    font-size: 0.9rem;
+    color: #64748b;
+    margin-bottom: 18px;
+}
+
+.docs-contador strong {
+    color: #1a1a40;
+}
+
+.docs-alerta-erro {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 24px;
+}
+
+/* ================= GRID DE CARDS (SEMELHANTE AO BLOG) ================= */
+.feed-docs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+}
+
+.doc-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 12px rgba(26, 26, 64, 0.05);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.doc-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 28px rgba(26, 26, 64, 0.11);
+    border-color: rgba(26, 26, 64, 0.28);
+}
+
+/* Banner visual superior do Card */
+.doc-card-banner {
+    position: relative;
+    height: 148px;
+    background: linear-gradient(135deg, #1a1a40 0%, #2a2a60 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 3px solid #d4af37;
+}
+
+.doc-card-categoria {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background-color: rgba(212, 175, 55, 0.92);
+    color: #11112b;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+
+.doc-card-pdf-emblema {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: rgba(255, 255, 255, 0.9);
+    transition: transform 0.3s ease;
+}
+
+.doc-card:hover .doc-card-pdf-emblema {
+    transform: scale(1.08);
+}
+
+.doc-card-pdf-emblema span {
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    background-color: rgba(220, 38, 38, 0.88);
+    color: #ffffff;
+    padding: 2px 9px;
+    border-radius: 4px;
+}
+
+/* Corpo do Card */
+.doc-card-corpo {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.doc-card-data {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: #64748b;
+    margin-bottom: 10px;
+}
+
+.doc-card-titulo {
+    margin: 0 0 10px;
+    font-size: 1.12rem;
+    line-height: 1.38;
+    font-weight: 700;
+    color: #1a1a40;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.doc-card-descricao {
+    margin: 0 0 14px;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: #475569;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.doc-card-sem-desc {
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.doc-card-arquivo {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-bottom: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Botões de Ação */
+.doc-card-acoes {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid #f1f5f9;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.doc-btn-visualizar,
+.doc-btn-baixar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.doc-btn-visualizar {
+    border: 1.5px solid #1a1a40;
+    background-color: #ffffff;
+    color: #1a1a40;
+}
+
+.doc-btn-visualizar:hover {
+    background-color: #1a1a40;
+    color: #ffffff;
+}
+
+.doc-btn-baixar {
+    border: 1.5px solid #d4af37;
+    background-color: #d4af37;
+    color: #11112b;
+}
+
+.doc-btn-baixar:hover {
+    background-color: #b89423;
+    border-color: #b89423;
+}
+
+/* ================= SKELETON & ESTADO VAZIO ================= */
+.doc-card-skeleton {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    padding-bottom: 20px;
+}
+
+.doc-skeleton-topo {
+    height: 148px;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: docShimmer 1.4s infinite;
+}
+
+.doc-skeleton-linha {
+    height: 16px;
+    margin: 16px 20px 0;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: docShimmer 1.4s infinite;
+}
+
+.doc-skeleton-linha.media {
+    width: 78%;
+}
+
+.doc-skeleton-linha.curta {
+    width: 52%;
+}
+
+@keyframes docShimmer {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.docs-vazio {
+    background-color: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 56px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.docs-vazio-icone {
+    color: #94a3b8;
+    margin-bottom: 4px;
+}
+
+.docs-vazio h3 {
+    margin: 0;
+    color: #1a1a40;
+    font-size: 1.2rem;
+}
+
+.docs-vazio p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.94rem;
+}
+
+.docs-btn-limpar {
+    margin-top: 12px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    background-color: #1a1a40;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.docs-btn-limpar:hover {
+    background-color: #2b2b63;
+}
+
+/* ================= RESPONSIVIDADE ================= */
+@media (max-width: 680px) {
+    .docs-hero {
+        padding: 44px 0 36px;
+    }
+
+    .docs-conteudo-principal {
+        padding: 28px 0 56px;
+    }
+
+    .feed-docs-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .doc-card-acoes {
+        grid-template-columns: 1fr;
+    }
+}

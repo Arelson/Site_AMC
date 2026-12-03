@@ -9,6 +9,7 @@ import GestaoBlogAdmin from '../utils/GestaoBlogAdm.jsx';
 import GestaoArtigosMember from '../utils/GestaoArtigoMember.jsx';
 import FormCriarMembro from './CriarMembro.jsx';
 import FormEditarMembro from './EditarMembro.jsx';
+import GestaoDocumentos from '../utils/GestaoDocs.jsx';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -389,7 +390,7 @@ export default function GestaoConteudo({
             {noticias && <GestaoNoticias />}
             {eventos && <GestaoEventos />}
             {revistasEbooks && <p style={{ padding: '20px' }}>Gestão de Revistas/Ebooks - Em construção...</p>}
-            {documentosPublicos && <p style={{ padding: '20px' }}>Gestão de Documentos Públicos - Em construção...</p>}
+            {documentosPublicos && <GestaoDocumentos />}
             {blog && <GestaoBlogAdmin />}
 
           </section>
