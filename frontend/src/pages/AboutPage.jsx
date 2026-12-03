@@ -16,7 +16,6 @@ import {
 import Header from '../components/layouts/Header.jsx';
 import Footer from '../components/layouts/Footer.jsx';
 import './AboutPage.css';
-import brasaoAMC from '../assets/logo_amc2.png'
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -104,23 +103,12 @@ export default function SobrePage() {
 
       {/* HERO INSTITUCIONAL */}
       <section className="sobre-hero">
-        <div className="sobre-container-hero">
-          <div className="sobre-hero-brasao">
-            <img
-              src={brasaoAMC}
-              alt="Brasão da Academia Maranhense de Ciências"
-            />
-          </div>
-          <div className='sobre-text-conatainer'>
-            <h1 className="sobre-hero-titulo">Academia Maranhense de Ciências</h1>
-            <p className="sobre-hero-subtitulo">
-              Conheça a história de fundação, os princípios que norteiam a AMC, a composição
-              das diretorias e os documentos oficiais que regem a instituição.
-            </p>
-            <p className="sobre-hero-subtitulo-lema">
-              "NISI UTILE EST QUOD FACIMUS STULTA EST GLORIA"
-            </p>
-          </div>
+        <div className="sobre-container">
+          <h1 className="sobre-hero-titulo">Sobre a Academia Maranhense de Ciências</h1>
+          <p className="sobre-hero-subtitulo">
+            Conheça a história de fundação, os princípios que norteiam a AMC, a composição
+            das diretorias e os documentos oficiais que regem a instituição.
+          </p>
         </div>
       </section>
 
@@ -298,6 +286,10 @@ export default function SobrePage() {
               <section className="sobre-secao sobre-secao-alternada">
                 <div className="sobre-container">
                   <div className="sobre-secao-header central">
+                    <span className="sobre-etiqueta">
+                      <FileText size={16} />
+                      Normas &amp; Transparência
+                    </span>
                     <h2 className="sobre-secao-titulo">Documentos Institucionais</h2>
                     <p className="sobre-secao-subtitulo">
                       Consulte o Estatuto, o Regimento Interno e demais documentos oficiais
@@ -354,7 +346,7 @@ export default function SobrePage() {
                     <button
                       type="button"
                       className="btn-ver-acervo-completo"
-                      onClick={() => navigate('/docs')}
+                      onClick={() => navigate('/documentos')}
                     >
                       Acessar todos os Documentos Públicos <ArrowRight size={16} />
                     </button>

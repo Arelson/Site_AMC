@@ -88,7 +88,7 @@ export default function GestaoSobre() {
         const [resAbout, resMembers, resDocs] = await Promise.all([
           fetch(`${apiURL}/api/about`),
           fetch(`${apiURL}/api/auth/members`),
-          fetch(`${apiURL}/api/docs`),
+          fetch(`${apiURL}/api/documents`),
         ]);
 
         if (!ativo) return;

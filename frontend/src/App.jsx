@@ -61,7 +61,6 @@ function App() {
         <Route path="/members" element={<MembroPage />} />
         <Route path="/members/:id" element={<PerfilPage />} />
         <Route path='/artigo/:id' element={<Articles />} />
-        <Route path='/sobre/' element={<AboutPage />} />
         <Route path='/docs/' element={<PublicDocs />} />
 
         {/* ROTAS PROTEGIDAS - ADMIN */}
