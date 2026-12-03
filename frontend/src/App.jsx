@@ -17,6 +17,7 @@ import EventoForm from './components/EventoForm.jsx';
 import PerfilPage from './pages/PerfilPage.jsx';
 import Articles from './pages/ArtigoPublico.jsx';
 import HomePage from './pages/Home.jsx';
+import AboutPage from './pages/AboutPage.jsx'
 //endregion
 
 
@@ -57,6 +58,7 @@ function App() {
         <Route path="/members" element={<MembroPage />} />
         <Route path="/members/:id" element={<PerfilPage />} />
         <Route path='/artigo/:id' element={<Articles />} />
+        <Route path='/sobre/' element={<AboutPage />} />
 
         {/* ROTAS PROTEGIDAS - ADMIN */}
         <Route

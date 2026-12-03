@@ -47,6 +47,8 @@ model Member {
 
   // O Prisma exige declarar a lista inversa (quem tem esse membro como patrono)
   // afilhados Member[] @relation("PatronoHistorico")
+
+  cargosDiretoria MembroDiretoria[]
 }
 
 model InviteCode {
@@ -156,6 +158,49 @@ model PublicDocument {
   fileUrl     String   // Ex: "/uploads/documents/1733000000-estatuto.pdf"
   fileName    String?  // Nome original do arquivo para exibição/download
   createdAt   DateTime @default(now())
+
+  vinculoSobre  DocumentoSobre?
+}
+
+model SobreAcademia {
+  id          Int      @id @default(1)
+  ataOrigem   String   @db.Text
+  missao      String   @db.Text
+  visao       String   @db.Text
+  gestaoAtual String?  // Ex: "Gestão 2026–2028"
+  updatedAt   DateTime @updatedAt
+}
+
+// 2. Composição dinâmica das diretorias e conselho
+model MembroDiretoria {
+  id        Int           @id @default(autoincrement())
+  diretoria TipoDiretoria
+  cargo     String        // Ex: "Presidente", "Vice-Presidente", "Diretor Técnico", "Conselheiro Titular"
+  ordem     Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  memberId  Int
+  member    Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([diretoria, memberId]) // Impede duplicar o mesmo membro na mesma diretoria
+}
+
+// 3. Documentos oficiais vinculados à página "Sobre" (quantidade dinâmica)
+model DocumentoSobre {
+  id             Int            @id @default(autoincrement())
+  tituloExibicao String?        // Opcional: nome curto na página (ex: "Estatuto Vigente")
+  ordem          Int            @default(0)
+  createdAt      DateTime       @default(now())
+
+  documentId     Int            @unique // Impede anexar o mesmo PDF duas vezes
+  document       PublicDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+}
+
+enum TipoDiretoria {
+  DIRETORIA_EXECUTIVA
+  DIRETORIA_TECNICA
+  CONSELHO_FISCAL
+  RELACOES_INSTITUCIONAIS
 }
 
 enum Role {

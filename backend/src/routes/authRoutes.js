@@ -1,7 +1,7 @@
 import express  from "express";
 import { register, login, getMe, updateProfile, getProfile, getAllMembers, getMemberById, updateAccount } from "../controllers/authController.js";
 import { verifyToken } from "../middlewares/authmiddleware.js";
-import {uploadAvatar} from '../middlewares/uploadMiddleware.js'
+import {uploadAvatar} from '../middlewares/uploadMiddleware.js';
 
 const router = express.Router();
 

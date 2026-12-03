@@ -11,6 +11,7 @@ import articleRoutes from './routes/articleRoutes.js';
 import logRoutes from './routes/logRoutes.js';
 import PublicDocsRoutes from './routes/PublicDocsRoutes.js';
 import path from 'path';
+import aboutRoutes from './routes/aboutRoutes.js'
 import {fileURLToPath} from 'url'
 
 
@@ -41,5 +42,6 @@ app.use('/api/events', eventRoutes);
 app.use('/api/article', articleRoutes);
 app.use('/api/logs', logRoutes);
 app.use('/api/docs', PublicDocsRoutes);
+app.use('/api/about', aboutRoutes);
 
 export default app;

@@ -10,6 +10,7 @@ import GestaoArtigosMember from '../utils/GestaoArtigoMember.jsx';
 import FormCriarMembro from './CriarMembro.jsx';
 import FormEditarMembro from './EditarMembro.jsx';
 import GestaoDocumentos from '../utils/GestaoDocs.jsx';
+import GestaoAbout from '../utils/GestaoAbout.jsx'
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -28,6 +29,7 @@ export default function GestaoConteudo({
   const [revistasEbooks, setRevistasEbooks] = useState(false);
   const [documentosPublicos, setDocumentosPublicos] = useState(false);
   const [blog, setBlog] = useState(false);
+  const [about, setAbout] = useState(false);
   
   // Estados da Gestão de Membros (Admin)
   const [invitePopup, setInvitePopup] = useState(false);
@@ -168,36 +170,43 @@ export default function GestaoConteudo({
     setBlog(false);
     setInvitePopup(false);
     setCriandoMembro(false);
+    setAbout(false);
   }
 
   const handleNoticiaClick = () => {
     setNoticias(true); setMembros(false); setEventos(false);
     setRevistasEbooks(false); setDocumentosPublicos(false); setBlog(false);
-    setInvitePopup(false);
+    setInvitePopup(false); setAbout(false);
   }
 
   const handleEventoClick = () => {
     setEventos(true); setNoticias(false); setMembros(false);
     setRevistasEbooks(false); setDocumentosPublicos(false); setBlog(false);
-    setInvitePopup(false);
+    setInvitePopup(false); setAbout(false);
   }
 
   const handleRevistasEbooksClick = () => {
     setRevistasEbooks(true); setNoticias(false); setEventos(false);
     setMembros(false); setDocumentosPublicos(false); setBlog(false);
-    setInvitePopup(false);
+    setInvitePopup(false); setAbout(false);
   }
 
   const handleDocumentosPublicosClick = () => {
     setDocumentosPublicos(true); setNoticias(false); setEventos(false);
     setMembros(false); setRevistasEbooks(false); setBlog(false);
-    setInvitePopup(false);
+    setInvitePopup(false); setAbout(false);
   }
 
   const handleBlogClick = () => {
     setBlog(true); setNoticias(false); setEventos(false);
     setMembros(false); setRevistasEbooks(false); setDocumentosPublicos(false);
-    setInvitePopup(false);
+    setInvitePopup(false); setAbout(false);
+  }
+
+  const handleAboutClick = () => {
+    setBlog(false); setNoticias(false); setEventos(false);
+    setMembros(false); setRevistasEbooks(false); setDocumentosPublicos(false);
+    setInvitePopup(false); setAbout(true);
   }
 
   return (
@@ -252,6 +261,7 @@ export default function GestaoConteudo({
               <h1 onClick={handleRevistasEbooksClick} className={`gestao-conteudo-content-title-adm-h1 ${revistasEbooks ? 'Active' : 'Inactive'}`}>REVISTAS/EBOOKS</h1>
               <h1 onClick={handleDocumentosPublicosClick} className={`gestao-conteudo-content-title-adm-h1 ${documentosPublicos ? 'Active' : 'Inactive'}`}>DOCUMENTOS PÚBLICOS</h1>
               <h1 onClick={handleBlogClick} className={`gestao-conteudo-content-title-adm-h1 ${blog ? 'Active' : 'Inactive'}`}>BLOG</h1>
+              <h1 onClick={handleAboutClick} className={`gestao-conteudo-content-title-adm-h1 ${about ? 'Active' : 'Inactive'}`}>SOBRE</h1>
             </div>
             <hr className='linha-divisoria'/>
 
@@ -392,7 +402,7 @@ export default function GestaoConteudo({
             {revistasEbooks && <p style={{ padding: '20px' }}>Gestão de Revistas/Ebooks - Em construção...</p>}
             {documentosPublicos && <GestaoDocumentos />}
             {blog && <GestaoBlogAdmin />}
-
+            {about && <GestaoAbout />}
           </section>
         </div>
       )}
