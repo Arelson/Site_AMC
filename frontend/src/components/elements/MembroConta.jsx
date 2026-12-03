@@ -125,8 +125,19 @@ export default function MeuPerfil() {
     }
 
     const formData = new FormData();
-    if (nome.trim()) formData.append('name', nome.trim());
-    if (email.trim()) formData.append('email', email.trim());
+
+    // Dados do Perfil Público (Member)
+    if (nome) formData.append('name', nome);
+    if (cargo) formData.append('cargo', cargo);
+    if (cadeiraOcupacao) {
+      formData.append('cadeiraOcupacao', `${cadeiraOcupacao.padStart(2, '0')}`);
+    }
+    if (patrono) formData.append('patronoId', patrono);
+    if (linkLattes) formData.append('linkLattes', linkLattes);
+    if (bio) formData.append('bio', bio);
+
+    // Dados da Conta (User)
+    if (email) formData.append('email', email);
     if (senha) formData.append('password', senha);
     if (fotoFile) formData.append('foto', fotoFile);
 
