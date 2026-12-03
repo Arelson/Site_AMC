@@ -347,7 +347,6 @@ export default function HomePage() {
       <section className="home-hero">
         <div className="home-hero-overlay" />
         <div className="home-container home-hero-conteudo">
-          <span className="hero-badge">Academia Maranhense de Ciências</span>
           <h1 className="hero-titulo">
             Promovendo a Ciência, a Pesquisa e o Conhecimento no Maranhão
           </h1>
