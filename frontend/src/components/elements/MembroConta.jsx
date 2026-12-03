@@ -80,9 +80,9 @@ export default function MeuPerfil() {
     if (nome) formData.append('name', nome);
     if (cargo) formData.append('cargo', cargo);
     if (cadeiraOcupacao) {
-      formData.append('cadeiraOcupacao', `Cadeira n° ${cadeiraOcupacao.padStart(2, '0')}`);
+      formData.append('cadeiraOcupacao', `${cadeiraOcupacao.padStart(2, '0')}`);
     }
-    if (patrono) formData.append('patrono', patrono);
+    if (patrono) formData.append('patronoId', patrono);
     if (linkLattes) formData.append('linkLattes', linkLattes);
     if (bio) formData.append('bio', bio);
 
