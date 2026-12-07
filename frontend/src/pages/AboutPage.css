@@ -25,11 +25,10 @@
 }
 
 .sobre-container-hero{
-  display: grid;
+  display: flex;
   align-items: center;
   gap: 32px;
-  margin: 40px 0 0 0px;
-  justify-items: center;
+  margin: 40px 0 0 80px;
 }
 
 .sobre-text-conatainer{
@@ -40,6 +39,22 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 14px;
+}
+
+.sobre-hero-brasao {
+  flex-shrink: 0;
+  width: 195px;
+  height: 195px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sobre-hero-brasao img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
 }
 
 .sobre-hero-brasao {
@@ -91,7 +106,6 @@
   font-size: 1.03rem;
   line-height: 1.6;
   color: #cbd5e1;
-  text-align: center;
 }
 
 .sobre-hero-subtitulo-lema {
@@ -102,7 +116,6 @@
   color: #cbd5e1;
   text-align: center;
   position: relative;
-  top: 40px;
 }
 
 /* ================= SEÇÕES ================= */
