@@ -126,7 +126,7 @@ export default function NoticiaPage() {
           <div className="autor-avatar">
             {noticia.author?.avatarUrl ? (
                 <img className='autor-avatar' src={`${apiURL}${noticia.author?.avatarUrl}`} alt={noticia.author.name} />
-            ): ( {inicialAutor} )}
+            ): ( <span>{inicialAutor}</span> )}
           </div>
           <div className="autor-infos">
             <span className="autor-nome">{nomeAutor}</span>
