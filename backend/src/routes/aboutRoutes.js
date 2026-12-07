@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { verifyToken, isAdmin } from '../middlewares/authMiddleware.js';
+import { verifyToken, isAdmin } from '../middlewares/authmiddleware.js';
 import {
   getAboutData,
   upsertAboutTexts,
