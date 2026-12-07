@@ -607,12 +607,12 @@
 
 .parceria-logos-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
     gap: 20px;
 }
 
 .parceria-logo-card {
-    height: 115px;
+    height: 200px;
     background-color: #ffffff;
     border: 1px solid var(--amc-border);
     border-radius: 12px;
@@ -640,7 +640,7 @@
 
 .parceria-logo-img {
     max-width: 100%;
-    max-height: 76px;
+    max-height: 150px;
     width: auto;
     height: auto;
     object-fit: contain;

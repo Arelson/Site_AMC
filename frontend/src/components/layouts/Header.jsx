@@ -79,8 +79,9 @@ export default function Header({ botaoAmarelo = true,  backgroundScroll = true }
       {/* LINKS DE NAVEGAÇÃO */}
       <div className={`nav-container ${isMenuOpen ? 'open' : ''}`}>
         <nav className="nav-links">
-          <a href="#" onClick={() => navigate('/')}>Inicio</a>
-          <a href="#" onClick={() => navigate('/sobre') }>A academia</a>
+          <a href="#" onClick={() => navigate('/home')}>Inicio</a>
+          <a href="#" onClick={() => navigate('/') }>A academia</a>
+          <a href="#" onClick={() => navigate('/docs') }>Documentos</a>
           <a href="#" onClick={() => navigate('/noticias') }>Notícia</a>
           <a href="#" onClick={() => navigate('/members')}>Membros</a>
           <a href="#" onClick={() => navigate('/post')}>Publicações</a>
