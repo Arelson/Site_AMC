@@ -17,7 +17,9 @@ import EventoForm from './components/EventoForm.jsx';
 import PerfilPage from './pages/PerfilPage.jsx';
 import Articles from './pages/ArtigoPublico.jsx';
 import HomePage from './pages/Home.jsx';
-import AboutPage from './pages/AboutPage.jsx'
+import AboutPage from './pages/AboutPage.jsx';
+import PublicDocs from './pages/DocsPublico.jsx'
+
 //endregion
 
 
@@ -45,7 +47,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         {/*MARK:ROTAS PÚBLICAS */}
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<AboutPage />} />
+        <Route path="/home" element={<HomePage />} />
         <Route path='/login' element={ <Login /> } />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/noticias" element={<PortalNoticias />} />
@@ -59,6 +62,7 @@ function App() {
         <Route path="/members/:id" element={<PerfilPage />} />
         <Route path='/artigo/:id' element={<Articles />} />
         <Route path='/sobre/' element={<AboutPage />} />
+        <Route path='/docs/' element={<PublicDocs />} />
 
         {/* ROTAS PROTEGIDAS - ADMIN */}
         <Route
