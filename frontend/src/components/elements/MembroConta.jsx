@@ -126,26 +126,14 @@ export default function MeuPerfil() {
     }
 
     const formData = new FormData();
-
-    // Dados do Perfil Público (Member)
-    if (nome) formData.append('name', nome);
-    if (cargo) formData.append('cargo', cargo);
-    if (cadeiraOcupacao) {
-      formData.append('cadeiraOcupacao', `${cadeiraOcupacao.padStart(2, '0')}`);
-    }
-    if (patrono) formData.append('patronoId', patrono);
-    if (linkLattes) formData.append('linkLattes', linkLattes);
-    if (linkORCID) formData.append('linkORCID', linkORCID);
-    if (bio) formData.append('bio', bio);
-
-    // Dados da Conta (User)
-    if (email) formData.append('email', email);
+    if (nome.trim()) formData.append('name', nome.trim());
+    if (email.trim()) formData.append('email', email.trim());
     if (senha) formData.append('password', senha);
     if (fotoFile) formData.append('foto', fotoFile);
 
     setSalvandoConta(true);
     try {
-      const response = await fetch(`${apiURL}/api/auth/profile`, {
+      const response = await fetch(`${apiURL}/api/auth/account`, {
         method: 'PATCH',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -269,12 +257,12 @@ export default function MeuPerfil() {
             </div>
 
             <div className='conta-content-form-item'>
-              <label htmlFor="linkLattes">LINK DO CURRÍCULO ORCID</label>
+              <label htmlFor="linkORCID">LINK DO CURRÍCULO ORCID</label>
               <div className='conta-content-form-input'>
                 <span className='conta-content-form-input-icon'>🔗</span>
                 <input
                   type="url"
-                  id='linkLattes'
+                  id='linkORCID'
                   placeholder='https://orcid.org/0000-0000-0000-0000'
                   value={linkORCID}
                   onChange={(e) => setLinkORCID(e.target.value)}
