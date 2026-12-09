@@ -12,11 +12,15 @@ export default function MeuPerfil() {
   const [linkLattes, setLinkLattes] = useState('');
   const [linkORCID, setLinkORCID] = useState('');
   const [bio, setBio] = useState('');
+
   const [fotoFile, setFotoFile] = useState(null);
   const [fotoPreview, setFotoPreview] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false);
+  const [salvandoConta, setSalvandoConta] = useState(false);
 
   useEffect(() => {
     const carregarPerfil = async () => {
@@ -24,8 +28,8 @@ export default function MeuPerfil() {
         const response = await fetch(`${apiURL}/api/auth/profile`, {
           method: 'GET',
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
         });
 
         if (response.ok) {
@@ -33,7 +37,6 @@ export default function MeuPerfil() {
 
           setNome(dadosDoBanco.name || '');
           setCargo(dadosDoBanco.cargo || 'Membro Titular');
-          // Extrai apenas os números de "Cadeira n° 05" -> "05"
           setCadeiraOcupacao(
             dadosDoBanco.cadeiraOcupacao
               ? String(dadosDoBanco.cadeiraOcupacao).replace(/\D/g, '')
@@ -66,7 +69,52 @@ export default function MeuPerfil() {
     }
   };
 
-  const handleSubmit = async (e) => {
+  // =========================================================================
+  // SUBMIT 1: PERFIL PÚBLICO (Member) -> /api/auth/profile (JSON)
+  // =========================================================================
+  const handleSubmitPerfil = async (e) => {
+    e.preventDefault();
+    setSalvandoPerfil(true);
+
+    const payload = {
+      name: nome.trim(),
+      cargo,
+      cadeiraOcupacao: cadeiraOcupacao ? cadeiraOcupacao.padStart(2, '0') : '',
+      patronoId: patrono.trim(),
+      linkLattes: linkLattes.trim(),
+      linkORCID: linkORCID.trim(),
+      bio: bio.trim(),
+    };
+
+    try {
+      const response = await fetch(`${apiURL}/api/auth/profile`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        if (nome.trim()) localStorage.setItem('nomeCompleto', nome.trim());
+        alert('Perfil público atualizado com sucesso!');
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        alert(`Erro: ${errorData.error || 'Não foi possível atualizar o perfil.'}`);
+      }
+    } catch (error) {
+      console.error('Erro ao atualizar perfil:', error);
+      alert('Erro de conexão com o servidor.');
+    } finally {
+      setSalvandoPerfil(false);
+    }
+  };
+
+  // =========================================================================
+  // SUBMIT 2: DADOS DA CONTA (User) -> /api/auth/acount (FormData)
+  // =========================================================================
+  const handleSubmitConta = async (e) => {
     e.preventDefault();
 
     if (senha || confirmPassword) {
@@ -77,47 +125,36 @@ export default function MeuPerfil() {
     }
 
     const formData = new FormData();
-
-    // Dados do Perfil Público (Member)
-    if (nome) formData.append('name', nome);
-    if (cargo) formData.append('cargo', cargo);
-    if (cadeiraOcupacao) {
-      formData.append('cadeiraOcupacao', `${cadeiraOcupacao.padStart(2, '0')}`);
-    }
-    if (patrono) formData.append('patronoId', patrono);
-    if (linkLattes) formData.append('linkLattes', linkLattes);
-    if (linkORCID) formData.append('linkORCID', linkORCID);
-    if (bio) formData.append('bio', bio);
-
-    // Dados da Conta (User)
-    if (email) formData.append('email', email);
+    if (nome.trim()) formData.append('name', nome.trim());
+    if (email.trim()) formData.append('email', email.trim());
     if (senha) formData.append('password', senha);
     if (fotoFile) formData.append('foto', fotoFile);
 
+    setSalvandoConta(true);
     try {
-      const response = await fetch(`${apiURL}/api/auth/profile`, {
+      const response = await fetch(`${apiURL}/api/auth/account`, {
         method: 'PATCH',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
-        body: formData
+        body: formData,
       });
 
       if (response.ok) {
-        // Mantém o nome sincronizado no Header se o usuário alterar
-        if (nome) localStorage.setItem('nomeCompleto', nome);
-
-        alert('Perfil e conta atualizados com sucesso!');
+        if (nome.trim()) localStorage.setItem('nomeCompleto', nome.trim());
+        alert('Dados da conta atualizados com sucesso!');
         setSenha('');
         setConfirmPassword('');
         setFotoFile(null);
       } else {
         const errorData = await response.json().catch(() => ({}));
-        alert(`Erro: ${errorData.error || 'Não foi possível atualizar a conta'}`);
+        alert(`Erro: ${errorData.error || 'Não foi possível atualizar a conta.'}`);
       }
     } catch (error) {
-      console.error('Erro na requisição:', error);
+      console.error('Erro ao atualizar conta:', error);
       alert('Erro de conexão com o servidor.');
+    } finally {
+      setSalvandoConta(false);
     }
   };
 
@@ -127,7 +164,7 @@ export default function MeuPerfil() {
       <div className='conta-container'>
         <div className='conta-content'>
           <h2 className='conta-content-title'>Perfil Público (Membros)</h2>
-          <form onSubmit={handleSubmit} className='conta-content-form'>
+          <form onSubmit={handleSubmitPerfil} className='conta-content-form'>
 
             <div className='conta-content-form-item'>
               <label htmlFor="nome-perfil">NOME DE EXIBIÇÃO</label>
@@ -189,7 +226,7 @@ export default function MeuPerfil() {
               </div>
             </div>
 
-            {/* NOVO CAMPO: PATRONO */}
+            {/* PATRONO */}
             <div className='conta-content-form-item'>
               <label htmlFor="patrono">NOME DO PATRONO</label>
               <div className='conta-content-form-input'>
@@ -219,12 +256,12 @@ export default function MeuPerfil() {
             </div>
 
             <div className='conta-content-form-item'>
-              <label htmlFor="linkLattes">LINK DO CURRÍCULO ORCID</label>
+              <label htmlFor="linkORCID">LINK DO CURRÍCULO ORCID</label>
               <div className='conta-content-form-input'>
                 <span className='conta-content-form-input-icon'>🔗</span>
                 <input
                   type="url"
-                  id='linkLattes'
+                  id='linkORCID'
                   placeholder='https://orcid.org/0000-0000-0000-0000'
                   value={linkORCID}
                   onChange={(e) => setLinkORCID(e.target.value)}
@@ -249,14 +286,18 @@ export default function MeuPerfil() {
                     minHeight: '100px',
                     resize: 'vertical',
                     marginLeft: '10px',
-                    color: 'inherit'
+                    color: 'inherit',
                   }}
                 />
               </div>
             </div>
 
-            <button type='submit' className='conta-content-form-button'>
-              SALVAR PERFIL
+            <button
+              type='submit'
+              className='conta-content-form-button'
+              disabled={salvandoPerfil}
+            >
+              {salvandoPerfil ? 'SALVANDO PERFIL...' : 'SALVAR PERFIL'}
             </button>
           </form>
         </div>
@@ -267,7 +308,7 @@ export default function MeuPerfil() {
         <div className='conta-content'>
           <h2 className='conta-content-title'>Configurações da Conta</h2>
 
-          <form onSubmit={handleSubmit} className='conta-content-form'>
+          <form onSubmit={handleSubmitConta} className='conta-content-form'>
             {/* ÁREA DA FOTO DE PERFIL */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '30px' }}>
               <div
@@ -275,7 +316,7 @@ export default function MeuPerfil() {
                   width: '120px', height: '120px', borderRadius: '50%',
                   backgroundColor: '#eaeaea', overflow: 'hidden',
                   display: 'flex', justifyContent: 'center', alignItems: 'center',
-                  border: '3px solid #0056b3', marginBottom: '10px'
+                  border: '3px solid #0056b3', marginBottom: '10px',
                 }}
               >
                 {fotoPreview ? (
@@ -359,8 +400,13 @@ export default function MeuPerfil() {
               </div>
             </div>
 
-            <button type='submit' className='conta-content-form-button' style={{ marginTop: '20px' }}>
-              SALVAR ALTERAÇÕES DA CONTA
+            <button
+              type='submit'
+              className='conta-content-form-button'
+              style={{ marginTop: '20px' }}
+              disabled={salvandoConta}
+            >
+              {salvandoConta ? 'SALVANDO CONTA...' : 'SALVAR ALTERAÇÕES DA CONTA'}
             </button>
           </form>
         </div>
