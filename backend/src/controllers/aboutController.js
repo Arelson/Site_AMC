@@ -67,11 +67,11 @@ export const getAboutData = async (req, res) => {
 // ============================================================================
 export const upsertAboutTexts = async (req, res) => {
   try {
-    const { ataOrigem, missao, visao, gestaoAtual } = req.body;
+    const { ataOrigem, missao, visao, valores, gestaoAtual } = req.body;
 
-    if (!ataOrigem?.trim() || !missao?.trim() || !visao?.trim()) {
+    if (!ataOrigem?.trim() || !missao?.trim() || !visao?.trim() || !valores.trim()) {
       return res.status(400).json({
-        error: 'Os textos de Ata de Origem, Missão e Visão são obrigatórios.',
+        error: 'Os textos de Ata de Origem, Missão, Visão e Valores são obrigatórios.',
       });
     }
 
@@ -79,6 +79,7 @@ export const upsertAboutTexts = async (req, res) => {
       ataOrigem: ataOrigem.trim(),
       missao: missao.trim(),
       visao: visao.trim(),
+      valores: valores.trim(),
       gestaoAtual: gestaoAtual ? gestaoAtual.trim() : null,
     };
 
