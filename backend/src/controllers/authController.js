@@ -147,7 +147,7 @@ export const getMe = async (req, res) => {
 export const updateProfile = async (req, res) => {
   try {
     // req.userId vem do seu middleware de JWT
-    const { name, cargo, cadeiraOcupacao, linkLattes, bio, patronoId } = req.body;
+    const { name, cargo, cadeiraOcupacao, linkLattes, bio, patronoId, linkORCID } = req.body;
 
     // Usamos upsert: Atualiza se existir, Cria se der algum erro no passado e não existir
     const updatedMember = await prisma.member.upsert({
@@ -157,6 +157,7 @@ export const updateProfile = async (req, res) => {
         cargo,
         cadeiraOcupacao,
         linkLattes,
+        linkORCID,
         bio,
         patronoId
       },
@@ -166,6 +167,7 @@ export const updateProfile = async (req, res) => {
         cargo,
         cadeiraOcupacao,
         linkLattes,
+        linkORCID,
         bio,
         patronoId
       },

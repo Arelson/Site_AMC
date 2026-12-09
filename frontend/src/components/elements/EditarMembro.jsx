@@ -8,6 +8,7 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
   const [cargo, setCargo] = useState('');
   const [cadeiraOcupacao, setCadeiraOcupacao] = useState('');
   const [linkLattes, setLinkLattes] = useState('');
+  const [linkORCID, setLinkORCID] = useState('');
   const [bio, setBio] = useState('');
   const [email, setEmail] = useState('');
   const [patrono, setPatrono] = useState('');
@@ -32,6 +33,7 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
           setCargo(dados.cargo || '');
           setCadeiraOcupacao(dados.cadeiraOcupacao ? dados.cadeiraOcupacao.replace(/\D/g, '') : '');
           setLinkLattes(dados.linkLattes || '');
+          setLinkORCID(dados.linkORCID || '');
           setBio(dados.bio || '');
           setEmail(dados.email || '');
           setPatrono(dados.patronoId || '');
@@ -78,6 +80,7 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
     if (cargo) formData.append('cargo', cargo);
     if (cadeiraOcupacao) formData.append('cadeiraOcupacao', cadeiraOcupacao);
     if (linkLattes) formData.append('linkLattes', linkLattes);
+    if (linkORCID) formData.append('linkORCID', linkORCID);
     if (bio) formData.append('bio', bio);
     if (fotoFile) formData.append('foto', fotoFile);
     if (email) formData.append('email', email);
@@ -229,6 +232,11 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
         <div className="form-grupo">
           <label>Link do Lattes</label>
           <input type="url" value={linkLattes} onChange={(e) => setLinkLattes(e.target.value)} />
+        </div>
+
+        <div className="form-grupo">
+          <label>Link ORCID</label>
+          <input type="url" value={linkORCID} onChange={(e) => setLinkORCID(e.target.value)} />
         </div>
 
         <div className="form-grupo">

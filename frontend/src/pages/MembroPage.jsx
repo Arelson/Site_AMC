@@ -158,12 +158,19 @@ export default function PortalEquipe() {
                       Lattes
                     </a>
                   )}
+
+                  {membro.linkORCID && (
+                    <a href={membro.linkORCID} target="_blank" rel="noopener noreferrer" className="equipe-btn-lattes">
+                      ORCID
+                    </a>
+                  )}
+
                   {/* Futuramente você pode criar uma página dedicada para exibir o perfil completo */}
                   <button 
                     className="equipe-btn-perfil"
                     onClick={() => navigate(`/members/${membro.id}`)}
                   >
-                    Ver Perfil
+                    Perfil
                   </button>
                 </div>
               </div>

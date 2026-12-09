@@ -96,6 +96,16 @@ export default function MembroPage() {
                                 Acessar Currículo Lattes
                             </a>
                         )}
+
+                        {membro.linkORCID && (
+                            <a href={membro.linkORCID}
+                                target="_blank" 
+                                rel="noopener noreferrer" 
+                                className="btn-lattes-grande"
+                            >
+                                Acessar Currículo ORCID
+                            </a>
+                        )}
                     </aside>
 
                     {/* Coluna Direita: Informações e Bio */}
