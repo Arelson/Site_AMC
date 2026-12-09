@@ -167,6 +167,7 @@ model SobreAcademia {
   ataOrigem   String   @db.Text
   missao      String   @db.Text
   visao       String   @db.Text
+  valores     String   @default("") @db.Text
   gestaoAtual String?  // Ex: "Gestão 2026–2028"
   updatedAt   DateTime @updatedAt
 }

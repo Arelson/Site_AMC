@@ -11,7 +11,8 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowRight,
-  Award
+  Award,
+  Gem
 } from 'lucide-react';
 import Header from '../components/layouts/Header.jsx';
 import Footer from '../components/layouts/Footer.jsx';
@@ -185,7 +186,7 @@ export default function SobrePage() {
               <section className="sobre-secao sobre-secao-alternada">
                 <div className="sobre-container">
                   <div className="sobre-secao-header central">
-                    <h2 className="sobre-secao-titulo">Missão e Visão</h2>
+                    <h2 className="sobre-secao-titulo">Missão, Visão e Valores</h2>
                   </div>
 
                   <div className="sobre-pilares-grid">
@@ -206,6 +207,16 @@ export default function SobrePage() {
                         </div>
                         <h3>Visão</h3>
                         <p>{sobre.visao}</p>
+                      </article>
+                    )}
+
+                    {sobre?.valores && (
+                      <article className="sobre-pilar-card pilar-verde">
+                        <div className="pilar-icone verde">
+                          <Gem size={26} />
+                        </div>
+                        <h3>Valores</h3>
+                        <p>{sobre.valores}</p>
                       </article>
                     )}
                   </div>

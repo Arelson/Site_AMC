@@ -25,10 +25,11 @@
 }
 
 .sobre-container-hero{
-  display: flex;
+  display: grid;
   align-items: center;
   gap: 32px;
-  margin: 40px 0 0 80px;
+  margin: 40px 0 0 0px;
+  justify-items: center;
 }
 
 .sobre-text-conatainer{
@@ -90,6 +91,7 @@
   font-size: 1.03rem;
   line-height: 1.6;
   color: #cbd5e1;
+  text-align: center;
 }
 
 .sobre-hero-subtitulo-lema {
@@ -100,6 +102,7 @@
   color: #cbd5e1;
   text-align: center;
   position: relative;
+  top: 40px;
 }
 
 /* ================= SEÇÕES ================= */
@@ -239,6 +242,10 @@
   border-top: 4px solid #d4af37;
 }
 
+.sobre-pilar-card.pilar-verde {
+  border-top: 4px solid #37d449;
+}
+
 .pilar-icone {
   width: 52px;
   height: 52px;
@@ -256,6 +263,11 @@
 .pilar-icone.ouro {
   background-color: rgba(212, 175, 55, 0.2);
   color: #96720d;
+}
+
+.pilar-icone.verde {
+  background-color: rgba(55, 212, 71, 0.2);
+  color: #0d9632;
 }
 
 .sobre-pilar-card h3 {

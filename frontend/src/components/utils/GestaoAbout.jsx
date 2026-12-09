@@ -43,6 +43,7 @@ export default function GestaoSobre() {
   const [ataOrigem, setAtaOrigem] = useState('');
   const [missao, setMissao] = useState('');
   const [visao, setVisao] = useState('');
+  const [valores, setValores] = useState('');
   const [salvandoTextos, setSalvandoTextos] = useState(false);
 
   // 2. Estados das Diretorias e Lista de Membros
@@ -100,6 +101,7 @@ export default function GestaoSobre() {
           setAtaOrigem(sobre.ataOrigem || '');
           setMissao(sobre.missao || '');
           setVisao(sobre.visao || '');
+          setValores(sobre.valores || '');
           setDiretoriasLista(Array.isArray(dadosAbout.diretorias) ? dadosAbout.diretorias : []);
           setDocumentosVinculados(Array.isArray(dadosAbout.documentos) ? dadosAbout.documentos : []);
         }
@@ -140,8 +142,8 @@ export default function GestaoSobre() {
   // ==========================================================================
   const handleSalvarTextos = async (e) => {
     e.preventDefault();
-    if (!ataOrigem.trim() || !missao.trim() || !visao.trim()) {
-      mostrarFeedback('Preencha a Ata de Origem, Missão e Visão antes de salvar.', 'erro');
+    if (!ataOrigem.trim() || !missao.trim() || !visao.trim() || !valores.trim()) {
+      mostrarFeedback('Preencha a Ata de Origem, Missão, Visão e Valores antes de salvar.', 'erro');
       return;
     }
 
@@ -158,6 +160,7 @@ export default function GestaoSobre() {
           ataOrigem,
           missao,
           visao,
+          valores,
         }),
       });
 
@@ -521,6 +524,18 @@ export default function GestaoSobre() {
                 placeholder="Descreva a visão de futuro da AMC..."
                 value={visao}
                 onChange={(e) => setVisao(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="sobre-form-grupo">
+              <label htmlFor="valores">Valores *</label>
+              <textarea
+                id="valores"
+                rows={5}
+                placeholder="Descreva os valores da AMC..."
+                value={valores}
+                onChange={(e) => setValores(e.target.value)}
                 required
               />
             </div>
