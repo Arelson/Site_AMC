@@ -10,6 +10,7 @@ export default function MeuPerfil() {
   const [cadeiraOcupacao, setCadeiraOcupacao] = useState('');
   const [patrono, setPatrono] = useState('');
   const [linkLattes, setLinkLattes] = useState('');
+  const [linkORCID, setLinkORCID] = useState('');
   const [bio, setBio] = useState('');
   const [fotoFile, setFotoFile] = useState(null);
   const [fotoPreview, setFotoPreview] = useState('');
@@ -40,6 +41,7 @@ export default function MeuPerfil() {
           );
           setPatrono(dadosDoBanco.patrono || dadosDoBanco.patronoId || '');
           setLinkLattes(dadosDoBanco.linkLattes || '');
+          setLinkORCID(dadosDoBanco.linkORCID || '');
           setBio(dadosDoBanco.bio || '');
           setEmail(dadosDoBanco.email || dadosDoBanco.user?.email || '');
 
@@ -84,6 +86,7 @@ export default function MeuPerfil() {
     }
     if (patrono) formData.append('patronoId', patrono);
     if (linkLattes) formData.append('linkLattes', linkLattes);
+    if (linkORCID) formData.append('linkORCID', linkORCID);
     if (bio) formData.append('bio', bio);
 
     // Dados da Conta (User)
@@ -92,7 +95,7 @@ export default function MeuPerfil() {
     if (fotoFile) formData.append('foto', fotoFile);
 
     try {
-      const response = await fetch(`${apiURL}/api/auth/account`, {
+      const response = await fetch(`${apiURL}/api/auth/profile`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -211,6 +214,20 @@ export default function MeuPerfil() {
                   placeholder='https://lattes.cnpq.br/...'
                   value={linkLattes}
                   onChange={(e) => setLinkLattes(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className='conta-content-form-item'>
+              <label htmlFor="linkLattes">LINK DO CURRÍCULO ORCID</label>
+              <div className='conta-content-form-input'>
+                <span className='conta-content-form-input-icon'>🔗</span>
+                <input
+                  type="url"
+                  id='linkLattes'
+                  placeholder='https://orcid.org/0000-0000-0000-0000'
+                  value={linkORCID}
+                  onChange={(e) => setLinkORCID(e.target.value)}
                 />
               </div>
             </div>

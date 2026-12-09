@@ -8,6 +8,7 @@ export default function FormCriarMembro({ onVoltar }) {
   const [cargo, setCargo] = useState('');
   const [cadeiraOcupacao, setCadeiraOcupacao] = useState('');
   const [linkLattes, setLinkLattes] = useState('');
+  const [linkORCID, setLinkORCID] = useState('');
   const [bio, setBio] = useState('');
   const [mensagem, setMensagem] = useState({ texto: '', tipo: '' });
   const [email, setEmail] = useState('');
@@ -26,6 +27,7 @@ export default function FormCriarMembro({ onVoltar }) {
       if (cargo) formData.append('cargo', cargo);
       if (cadeiraOcupacao) formData.append('cadeiraOcupacao', cadeiraOcupacao ? `Cadeira n° ${cadeiraOcupacao.padStart(2, '0')}` : null);
       if (linkLattes) formData.append('linkLattes', linkLattes);
+      if (linkORCID) formData.append('linkORCID', linkORCID);
       if (bio) formData.append('bio', bio);
       if (fotoFile) formData.append('foto', fotoFile);
       if (email) formData.append('email', email);
@@ -177,6 +179,11 @@ export default function FormCriarMembro({ onVoltar }) {
         <div className="form-grupo">
           <label>Link do Lattes</label>
           <input type="url" value={linkLattes} onChange={(e) => setLinkLattes(e.target.value)} />
+        </div>
+
+        <div className="form-grupo">
+          <label>Link ORCID</label>
+          <input type="url" value={linkORCID} onChange={(e) => setLinkORCID(e.target.value)} />
         </div>
 
         <div className="form-grupo">

@@ -257,7 +257,7 @@ export const deletePostAdmin = async (req, res) => {
 
 export const criarMembroAdmin = async (req, res) => {
   try {
-    const { name, cargo, cadeiraOcupacao, linkLattes, bio, patrono, email } = req.body;
+    const { name, cargo, cadeiraOcupacao, linkLattes, linkORCID, bio, patrono, email } = req.body;
 
     if (!name) {
       return res.status(400).json({ error: "O nome do membro é obrigatório." });
@@ -275,6 +275,7 @@ export const criarMembroAdmin = async (req, res) => {
         cargo: cargo || null,
         cadeiraOcupacao: cadeiraOcupacao || null,
         linkLattes: linkLattes || null,
+        linkORCID: linkORCID || null,
         bio: bio || null,
         patronoId: patrono,
         email: email,
@@ -300,7 +301,7 @@ export const criarMembroAdmin = async (req, res) => {
 export const atualizarMembroAdmin = async (req, res) => {
   try {
     const { id } = req.params; // ID do membro (na url: /api/members/:id)
-    const { name, cargo, cadeiraOcupacao, linkLattes, bio, patrono, email } = req.body;
+    const { name, cargo, cadeiraOcupacao, linkLattes, linkORCID, bio, patrono, email } = req.body;
 
     const membroAntigo = await prisma.member.findUnique({
       where: { id: Number(id) }
@@ -327,6 +328,7 @@ export const atualizarMembroAdmin = async (req, res) => {
         cargo: cargo || null,
         cadeiraOcupacao: cadeiraOcupacao || null,
         linkLattes: linkLattes || null,
+        linkORCID: linkORCID || null,
         bio: bio || null,
         patronoId: patrono,
         avatarUrl: avatarUrlFinal,
