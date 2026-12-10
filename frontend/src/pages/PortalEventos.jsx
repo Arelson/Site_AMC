@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Calendar, MapPin, Search } from 'lucide-react'; // Ícones para deixar mais elegante
 import './PortalNoticias.css'; // Reutilizando o mesmo CSS base do portal
 import BarraPesquisaFiltros from '../components/layouts/BarraPesquisaFiltros.jsx';
+import Paginacao from '../components/layouts/Paginacao.jsx'
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -74,6 +75,7 @@ export default function PortalEventos() {
   const indiceUltimoItem = paginaAtual * itensPorPagina;
   const indicePrimeiroItem = indiceUltimoItem - itensPorPagina;
   const eventosExibidos = eventosFiltrados.slice(indicePrimeiroItem, indiceUltimoItem);
+  const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
 
   // Reseta para a página 1 toda vez que o usuário altera um filtro ou busca
   const lidarComMudancaFiltro = (filtro) => {
@@ -202,19 +204,11 @@ export default function PortalEventos() {
       </main>
 
       {/* Paginação Estilizada */}
-      {!loading && !erro && totalPaginas > 1 && (
-        <nav className="portal-paginacao">
-          {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((numeroPagina) => (
-            <button
-              key={numeroPagina}
-              className={`paginacao-btn ${paginaAtual === numeroPagina ? 'ativo' : ''}`}
-              onClick={() => setPaginaAtual(numeroPagina)}
-            >
-              {numeroPagina}
-            </button>
-          ))}
-        </nav>
-      )}
+      <Paginacao
+        paginaAtual={paginaSegura}
+        totalPaginas={totalPaginas}
+        onMudarPagina={setPaginaAtual}
+      />
 
     </div>
   );

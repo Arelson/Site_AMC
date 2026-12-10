@@ -4,7 +4,8 @@ import Footer from '../components/layouts/Footer.jsx';
 import { useNavigate } from 'react-router-dom';
 import './PortalNoticias.css';
 import { Calendar, Search } from 'lucide-react';
-import BarraPesquisa from '../components/layouts/BarraPesquisaFiltros.jsx'
+import BarraPesquisa from '../components/layouts/BarraPesquisaFiltros.jsx';
+import Paginacao from '../components/layouts/Paginacao.jsx';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -72,6 +73,8 @@ export default function PortalNoticias() {
     if (!html) return '';
     return html.replace(/<[^>]*>/g, '');
   };
+
+  const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
 
   return (
     <div className="portal-container">
@@ -163,19 +166,12 @@ export default function PortalNoticias() {
         })}
       </main>
 
-      {!loading && !erro && totalPaginas > 1 && (
-        <nav className="portal-paginacao">
-          {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((numeroPagina) => (
-            <button
-              key={numeroPagina}
-              className={`paginacao-btn ${paginaAtual === numeroPagina ? 'ativo' : ''}`}
-              onClick={() => setPaginaAtual(numeroPagina)}
-            >
-              {numeroPagina}
-            </button>
-          ))}
-        </nav>
-      )}
+      <Paginacao
+        paginaAtual={paginaSegura}
+        totalPaginas={totalPaginas}
+        onMudarPagina={setPaginaAtual}
+        scrollToTop={true}
+      />
     </div>
   );
 }

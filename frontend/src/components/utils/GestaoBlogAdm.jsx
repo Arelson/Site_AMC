@@ -3,6 +3,7 @@ import DashboardHeader from './DashboardHeader';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react'; 
 import './GestaoBlogMember.css';
+import Paginacao from '../layouts/Paginacao';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -134,7 +135,8 @@ export default function GestaoBlogAdmin() {
   });
 
   const totalPaginas = Math.ceil(postsFiltrados.length / itensPorPagina);
-  const indiceUltimoItem = paginaAtual * itensPorPagina;
+  const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
+  const indiceUltimoItem = paginaSegura * itensPorPagina;
   const indicePrimeiroItem = indiceUltimoItem - itensPorPagina;
   const postsExibidos = postsFiltrados.slice(indicePrimeiroItem, indiceUltimoItem);
 
@@ -320,25 +322,11 @@ export default function GestaoBlogAdmin() {
               )}
             </div>
 
-            {totalPaginas > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '20px', gap: '8px' }}>
-                {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((numeroDaPagina) => (
-                  <button
-                    key={numeroDaPagina}
-                    onClick={() => setPaginaAtual(numeroDaPagina)}
-                    style={{
-                      padding: '8px 12px', border: 'none', borderRadius: '5px',
-                      cursor: 'pointer', fontWeight: 'bold',
-                      backgroundColor: paginaAtual === numeroDaPagina ? '#0056b3' : '#e2e8f0',
-                      color: paginaAtual === numeroDaPagina ? 'white' : '#475569',
-                      transition: 'background-color 0.2s'
-                    }}
-                  >
-                    {numeroDaPagina}
-                  </button>
-                ))}
-              </div>
-            )}
+           <Paginacao
+            paginaAtual={paginaSegura}
+            totalPaginas={totalPaginas}
+            onMudarPagina={setPaginaAtual}
+           />
           </>
         )}
       </section>

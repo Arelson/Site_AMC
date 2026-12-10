@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Calendar, Play, ChevronLeft, ChevronRight } from 'lucide-react';  // Importe os ícones
 import { Link } from 'react-router-dom';
 import './Blog.css';
-import BarraPesquisa from './layouts/BarraPesquisaFiltros'
+import BarraPesquisa from './layouts/BarraPesquisaFiltros';
+import Paginacao from './layouts/Paginacao';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -63,6 +64,8 @@ export default function Blog() {
     if (banner.startsWith('http') || banner.startsWith('data:image')) return banner;
     return `${apiURL}${banner.startsWith('/') ? '' : '/'}${banner}`
   }
+
+  const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
   
   return (
     <div className ='feed-blog-container'>
@@ -136,36 +139,12 @@ export default function Blog() {
           </div>
         ))}
       </div>
-
-      {totalPaginas > 1 && (
-        <div className='blog-pagination'>
-          <button
-            onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))}
-            disabled={paginaAtual === 1}
-            className='pagination-arrow'
-          >
-            <ChevronLeft size={18} />
-          </button>
-
-          {Array.from({ length: totalPaginas }, (_, index) => (
-            <button
-              key={index + 1}
-              onClick={() => setPaginaAtual(index + 1)}
-              className={`pagination-number ${paginaAtual === index + 1 ? 'active' : ''}`}
-            >
-              {index + 1}
-            </button>
-          ))}
-
-          <button
-            onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))}
-            disabled={paginaAtual === totalPaginas}
-            className='pagination-arrow'
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      )}
+        <Paginacao 
+          totalPaginas={totalPaginas}
+          paginaAtual={paginaSegura}
+          onMudarPagina={setPaginaAtual}
+          scrollToTop={true}
+        />
     </div>
   );
 }

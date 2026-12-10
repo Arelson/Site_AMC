@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, ExternalLink, Search } from 'lucide-react';
 import CriarNoticia from './CriarNoticia.jsx'; 
 import EditarNoticia from './EditarNoticia.jsx'; 
 import './GestaoNoticias.css';
+import Paginacao from '../layouts/Paginacao.jsx';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -116,6 +117,7 @@ export default function GestaoNoticias() {
   // PAGINAÇÃO
   // ==========================================
   const totalPaginas = Math.ceil(noticiasFiltradas.length / itensPorPagina);
+  const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
   const indiceUltimoItem = paginaAtual * itensPorPagina;
   const indicePrimeiroItem = indiceUltimoItem - itensPorPagina;
   const noticiasExibidas = noticiasFiltradas.slice(indicePrimeiroItem, indiceUltimoItem);
@@ -260,25 +262,11 @@ export default function GestaoNoticias() {
       </table>
 
       {/* PAGINAÇÃO */}
-      {totalPaginas > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '20px', gap: '8px' }}>
-          {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((numeroDaPagina) => (
-            <button
-              key={numeroDaPagina}
-              onClick={() => setPaginaAtual(numeroDaPagina)}
-              style={{
-                padding: '8px 12px', border: 'none', borderRadius: '5px',
-                cursor: 'pointer', fontWeight: 'bold',
-                backgroundColor: paginaAtual === numeroDaPagina ? '#0056b3' : '#e2e8f0',
-                color: paginaAtual === numeroDaPagina ? 'white' : '#475569',
-                transition: 'background-color 0.2s'
-              }}
-            >
-              {numeroDaPagina}
-            </button>
-          ))}
-        </div>
-      )}
+      <Paginacao 
+        paginaAtual={paginaSegura}
+        totalPaginas={totalPaginas}
+        onMudarPagina={setPaginaAtual}
+      />
     </div>
   );
 }
