@@ -9,6 +9,7 @@ import {
   X
 } from 'lucide-react';
 import './PublicDocsFeed.css';
+import BarraPesquisaFiltros from './layouts/BarraPesquisaFiltros';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -99,43 +100,15 @@ export default function DocumentosPage() {
       <main className="docs-conteudo-principal">
         <div className="docs-container">
           {/* Barra de Busca e Filtros por Categoria */}
-          <section className="docs-filtros-bloco">
-            <div className="docs-busca-box">
-              <Search size={19} className="docs-busca-icone" />
-              <input
-                type="text"
-                placeholder="Pesquisar documento por título ou assunto..."
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                aria-label="Pesquisar documentos"
-              />
-              {busca && (
-                <button
-                  type="button"
-                  className="docs-busca-limpar"
-                  onClick={() => setBusca('')}
-                  aria-label="Limpar busca"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-
-            <div className="docs-categorias-bar" role="tablist" aria-label="Filtrar por categoria">
-              {CATEGORIAS.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={categoriaAtiva === cat}
-                  className={`docs-cat-pill ${categoriaAtiva === cat ? 'ativa' : ''}`}
-                  onClick={() => setCategoriaAtiva(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </section>
+            <BarraPesquisaFiltros
+              busca={busca}
+              onBuscaChange={setBusca}
+              placeholder="Pesquisar documento por título ou assunto..."
+              ariaLabel="Pesquisar documentos"
+              categorias={CATEGORIAS}
+              categoriaAtiva={categoriaAtiva}
+              onCategoriaChange={setCategoriaAtiva}
+            />
 
           {/* Alerta de Erro */}
           {erro && <div className="docs-alerta-erro">{erro}</div>}

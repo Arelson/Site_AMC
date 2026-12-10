@@ -4,6 +4,7 @@ import Footer from '../components/layouts/Footer.jsx';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, MapPin, Search } from 'lucide-react'; // Ícones para deixar mais elegante
 import './PortalNoticias.css'; // Reutilizando o mesmo CSS base do portal
+import BarraPesquisaFiltros from '../components/layouts/BarraPesquisaFiltros.jsx';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -110,31 +111,23 @@ export default function PortalEventos() {
       </header>
 
       {/* Controle Central Flutuante: Input + Filtros */}
-      <section className="portal-barra-controle">
-        <div className="busca-wrapper">
-        <span className="busca-icone">🔍</span>
-          <input
-            type="text"
-            className="busca-input"
-            placeholder="Pesquisar por nome, local ou assunto..."
-            value={busca}
-            onChange={lidarComMudancaBusca}
-            style={{ paddingLeft: '45px' }} // Ajuste para o ícone do Lucide
-          />
-        </div>
 
-        <div className="filtros-grupo">
-          {filtros.map((filtro) => (
-            <button
-              key={filtro}
-              className={`filtro-btn ${filtroTempo === filtro ? 'ativo' : ''}`}
-              onClick={() => lidarComMudancaFiltro(filtro)}
-            >
-              {filtro}
-            </button>
-          ))}
-        </div>
-      </section>
+      <BarraPesquisaFiltros
+          busca={busca}
+          onBuscaChange={setBusca}
+          onChange={lidarComMudancaBusca}
+          onLimparBusca={() => {
+            setBusca('');
+            // Se sua busca só atualiza no backend ao apertar Enter, chame aqui a função
+            // que recarrega as notícias com busca vazia (ex: buscarNoticias('', filtroAtivo, 1))
+          }}
+          placeholder="Pesquisar post e apertar Enter..."
+          ariaLabel="Pesquisar notícias"
+          categorias={filtros}
+          categoriaAtiva={filtroTempo}
+          flutuante={true}
+          onCategoriaChange={lidarComMudancaFiltro}
+        />
 
       {/* Grid Principal de Conteúdo */}
       <main className="portal-grid">

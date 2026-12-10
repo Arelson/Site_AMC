@@ -41,8 +41,6 @@ export default function Publicacoes() {
         </div>
         <div className="publicacoes-ct-content">
           <aside className="publicacoes-ct-content-aside">
-            <h2>Tipos de Publicações</h2>
-
             <button 
               onClick={handleBlog} 
               className={`publicacoes-ct-content-aside-bt ${blog ? 'active' : 'desactive'}`}
