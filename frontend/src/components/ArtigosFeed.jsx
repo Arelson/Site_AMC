@@ -3,6 +3,7 @@ import { Calendar, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import './Blog.css'; // Reutilizamos o CSS do Blog para manter o padrão visual!
 import BarraPesquisaFiltros from './layouts/BarraPesquisaFiltros';
+import Paginacao from './layouts/Paginacao';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -59,6 +60,8 @@ export default function ArtigosFeed() {
   if (loading) {
     return <div className='loading-blog'>Carregando biblioteca de artigos...</div>;
   }
+
+  const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
 
   return (
     <div className='feed-blog-container'>
@@ -138,35 +141,11 @@ export default function ArtigosFeed() {
       </div>
 
       {/* Paginação Idêntica à do Blog */}
-      {totalPaginas > 1 && (
-        <div className='blog-pagination'>
-          <button
-            onClick={() => setPaginaAtual(prev => Math.max(prev - 1, 1))}
-            disabled={paginaAtual === 1}
-            className='pagination-arrow'
-          >
-            <ChevronLeft size={18} />
-          </button>
-
-          {Array.from({ length: totalPaginas }, (_, index) => (
-            <button
-              key={index + 1}
-              onClick={() => setPaginaAtual(index + 1)}
-              className={`pagination-number ${paginaAtual === index + 1 ? 'active' : ''}`}
-            >
-              {index + 1}
-            </button>
-          ))}
-
-          <button
-            onClick={() => setPaginaAtual(prev => Math.min(prev + 1, totalPaginas))}
-            disabled={paginaAtual === totalPaginas}
-            className='pagination-arrow'
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      )}
+      <Paginacao 
+        paginaAtual={paginaSegura}
+        totalPaginas={totalPaginas}
+        onMudarPagina={setPaginaAtual}
+      />
     </div>
   );
 }
