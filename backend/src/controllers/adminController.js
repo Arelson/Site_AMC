@@ -12,12 +12,14 @@ const __dirname = path.dirname(__filename);
 
 export const generateInviteCode = async (req, res) => {
   try {
+    const { role } = req.body;
     const randomCode = crypto.randomBytes(4).toString('hex').toUpperCase();
     console.log('randomCode', randomCode);
 
     const newInvite = await prisma.inviteCode.create({
       data: {
         code: randomCode,
+        role: role,
         isUsed: false
       }
     })

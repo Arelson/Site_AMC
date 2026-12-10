@@ -55,6 +55,7 @@ model Member {
 model InviteCode {
   id        Int      @id @default(autoincrement())
   code      String   @unique
+  role      String   @default("")
   isUsed    Boolean  @default(false)
   createdAt DateTime @default(now())
 }

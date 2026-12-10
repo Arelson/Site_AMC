@@ -43,7 +43,7 @@ export const register = async (req, res) => {
     if (!validCode || validCode.isUsed) {
       return res.status(400).json({error: 'Código de convite inválido ou já utilizado'})
     }
-
+    const role = validCode.role;
     //Criptografar a senha
     const hashedPassword = await bcrypt.hash(password, 10);
     
@@ -54,7 +54,7 @@ export const register = async (req, res) => {
           name,
           email,
           password: hashedPassword,
-          role: "MEMBER",
+          role: role,
           member: {
             create: {
               name: name,
