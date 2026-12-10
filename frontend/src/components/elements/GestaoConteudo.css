@@ -247,3 +247,108 @@
   pointer-events: none;
 }
 
+/* ================= MENU SUSPENSO DE CONVITE ================= */
+.addvlog-acoes-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.invite-dropdown-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.invite-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.invite-dropdown-seta {
+  font-size: 0.85rem;
+  margin-left: 2px;
+  transition: transform 0.2s ease;
+}
+
+.invite-dropdown-seta.aberta {
+  transform: rotate(180deg);
+}
+
+.invite-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 245px;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-top: 3px solid #d4af37;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(26, 26, 64, 0.16);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 50;
+}
+
+.invite-dropdown-item {
+  width: 100%;
+  text-align: left;
+  background-color: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background-color 0.2s ease;
+}
+
+.invite-dropdown-item strong {
+  font-size: 0.9rem;
+  color: #1a1a40;
+}
+
+.invite-dropdown-item small {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.invite-dropdown-item:hover {
+  background-color: #f1f5f9;
+}
+
+.invite-dropdown-item.admin:hover {
+  background-color: rgba(212, 175, 55, 0.16);
+}
+
+/* ================= BADGES DE AUTORIDADE NA TABELA ================= */
+.invites-table-content-role {
+  display: flex;
+  align-items: center;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.role-badge.role-admin {
+  background-color: #1a1a40;
+  color: #f6dc7a;
+  border: 1px solid #d4af37;
+}
+
+.role-badge.role-member {
+  background-color: #e2e8f0;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
