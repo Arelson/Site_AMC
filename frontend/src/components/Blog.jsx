@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Calendar, Play, ChevronLeft, ChevronRight } from 'lucide-react';  // Importe os ícones
 import { Link } from 'react-router-dom';
 import './Blog.css';
+import BarraPesquisa from './layouts/BarraPesquisaFiltros'
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -70,19 +71,20 @@ export default function Blog() {
         <div className='linha-decorativa'></div>
       </div>
 
-      <section className="portal-barra-controle">
-        <div className="busca-wrapper">
-          <span className="busca-icone">🔍</span>
-          <input
-            type="text"
-            className="busca-input"
-            placeholder="Pesquisar e apertar Enter..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            onKeyDown={lidarComTeclaBusca} /* Aciona a busca no backend ao apertar Enter */
+      <BarraPesquisa
+            busca={busca}
+            onBuscaChange={setBusca}
+            onKeyDown={lidarComTeclaBusca}
+            onLimparBusca={() => {
+              setBusca('');
+              // Se sua busca só atualiza no backend ao apertar Enter, chame aqui a função
+              // que recarrega as notícias com busca vazia (ex: buscarNoticias('', filtroAtivo, 1))
+            }}
+            placeholder="Pesquisar post e apertar Enter..."
+            ariaLabel="Pesquisar notícias"
+            categoriaAtiva={filtroAtivo}
+            flutuante={true}
           />
-        </div>
-      </section>
 
       <div className='feed-blog-grid'>
         {posts.map((post) => (

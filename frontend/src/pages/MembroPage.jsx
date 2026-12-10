@@ -3,6 +3,7 @@ import Header from '../components/layouts/Header.jsx';
 import Footer from '../components/layouts/Footer.jsx';
 import { useNavigate } from 'react-router-dom';
 import './MembroPage.css';
+import BarraPesquisaFiltros from '../components/layouts/BarraPesquisaFiltros.jsx';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -91,33 +92,24 @@ export default function PortalEquipe() {
             <p>Conheça os pesquisadores, diretores e membros que fazem parte do nosso laboratório.</p>
           </div>
         </header>
-
+        
         {/* Controle Central Flutuante: Input + Filtros */}
-        <section className="equipe-barra-controle">
-          <div className="equipe-busca-wrapper">
-            <span className="equipe-busca-icone">🔍</span>
-            <input
-              type="text"
-              className="equipe-busca-input"
-              placeholder="Pesquisar por nome, cargo ou cadeira..."
-              value={busca}
-              onChange={lidarComMudancaBusca}
-            />
-          </div>
-
-          <div className="equipe-filtros-grupo">
-            {cargosUnicos.map((cat) => (
-              <button
-                key={cat}
-                className={`equipe-filtro-btn ${filtroAtivo === cat ? 'ativo' : ''}`}
-                onClick={() => lidarComMudancaFiltro(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </section>
-
+        <BarraPesquisaFiltros
+            busca={busca}
+            onBuscaChange={setBusca}
+            onChange={lidarComMudancaBusca}
+            onLimparBusca={() => {
+              setBusca('');
+              // Se sua busca só atualiza no backend ao apertar Enter, chame aqui a função
+              // que recarrega as notícias com busca vazia (ex: buscarNoticias('', filtroAtivo, 1))
+            }}
+            placeholder="Pesquisar membro e apertar Enter..."
+            ariaLabel="Pesquisar notícias"
+            categorias={cargosUnicos}
+            categoriaAtiva={filtroAtivo}
+            onCategoriaChange={lidarComMudancaFiltro}
+            flutuante={true}
+          />
         {/* Grid Principal de Conteúdo */}
         <main className="equipe-grid">
           {loading && <div className="equipe-loading">Carregando membros...</div>}

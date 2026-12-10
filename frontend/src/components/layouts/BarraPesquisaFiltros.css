@@ -1,0 +1,109 @@
+.amc-filtros-bloco {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 12px rgba(26, 26, 64, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Modificador opcional para páginas onde a barra flutua sobre o banner (ex: Notícias) */
+.amc-filtros-flutuante {
+  max-width: 1200px;
+  margin: -35px auto 40px auto;
+  box-shadow: 0 8px 24px rgba(26, 26, 64, 0.1);
+  position: relative;
+  z-index: 10;
+}
+
+.amc-busca-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 14px;
+  height: 46px;
+  background-color: #f8fafc;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.amc-busca-box:focus-within {
+  border-color: #1a1a40;
+  background-color: #ffffff;
+}
+
+.amc-busca-icone {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.amc-busca-box input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.96rem;
+  color: #1f2937;
+}
+
+.amc-busca-box input::placeholder {
+  color: #64748b;
+}
+
+.amc-busca-limpar {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  transition: color 0.2s ease;
+}
+
+.amc-busca-limpar:hover {
+  color: #1a1a40;
+}
+
+.amc-categorias-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amc-cat-pill {
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.amc-cat-pill:hover {
+  border-color: #1a1a40;
+  color: #1a1a40;
+}
+
+.amc-cat-pill.ativa {
+  background-color: #1a1a40;
+  border-color: #1a1a40;
+  color: #ffffff;
+}
+
+@media (max-width: 680px) {
+  .amc-filtros-bloco {
+    padding: 16px;
+  }
+
+  .amc-filtros-flutuante {
+    margin: -24px 16px 28px 16px;
+  }
+}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, FileText } from 'lucide-react'; 
 import { Link } from 'react-router-dom';
 import './Blog.css'; // Reutilizamos o CSS do Blog para manter o padrão visual!
+import BarraPesquisaFiltros from './layouts/BarraPesquisaFiltros';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -66,19 +67,14 @@ export default function ArtigosFeed() {
         <div className='linha-decorativa'></div>
       </div>
 
-      <section className="portal-barra-controle">
-        <div className="busca-wrapper">
-          <span className="busca-icone">🔍</span>
-          <input
-            type="text"
-            className="busca-input"
-            placeholder="Pesquisar artigos por título, autor ou palavra-chave..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            onKeyDown={lidarComTeclaBusca}
-          />
-        </div>
-      </section>
+      <BarraPesquisaFiltros
+        busca={busca}
+        onBuscaChange={setBusca}
+        onKeyDown={lidarComTeclaBusca}
+        placeholder="Pesquisar artigos por título, autor ou palavra-chave..."
+        ariaLabel='Pesquisar Artigo'
+
+      />
 
       {/* Reutilizamos o grid e cards do Blog */}
       <div className='feed-blog-grid'>

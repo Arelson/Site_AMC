@@ -4,6 +4,7 @@ import Footer from '../components/layouts/Footer.jsx';
 import { useNavigate } from 'react-router-dom';
 import './PortalNoticias.css';
 import { Calendar, Search } from 'lucide-react';
+import BarraPesquisa from '../components/layouts/BarraPesquisaFiltros.jsx'
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -83,31 +84,22 @@ export default function PortalNoticias() {
         </div>
       </header>
 
-      <section className="portal-barra-controle">
-        <div className="busca-wrapper">
-          <span className="busca-icone"><Search size={20}/></span>
-          <input
-            type="text"
-            className="busca-input"
-            placeholder="Pesquisar e apertar Enter..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            onKeyDown={lidarComTeclaBusca} /* Aciona a busca no backend ao apertar Enter */
-          />
-        </div>
-
-        <div className="filtros-grupo">
-          {categorias.map((cat) => (
-            <button
-              key={cat}
-              className={`filtro-btn ${filtroAtivo === cat ? 'ativo' : ''}`}
-              onClick={() => lidarComMudancaFiltro(cat)}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </section>
+      <BarraPesquisa
+          busca={busca}
+          onBuscaChange={setBusca}
+          onKeyDown={lidarComTeclaBusca}
+          onLimparBusca={() => {
+            setBusca('');
+            // Se sua busca só atualiza no backend ao apertar Enter, chame aqui a função
+            // que recarrega as notícias com busca vazia (ex: buscarNoticias('', filtroAtivo, 1))
+          }}
+          placeholder="Pesquisar notícia e apertar Enter..."
+          ariaLabel="Pesquisar notícias"
+          categorias={categorias}
+          categoriaAtiva={filtroAtivo}
+          onCategoriaChange={lidarComMudancaFiltro}
+          flutuante={true}
+        />
 
       <main className="portal-grid">
         {loading && <div className="portal-loading">Carregando portal de notícias...</div>}
