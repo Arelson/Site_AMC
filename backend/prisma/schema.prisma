@@ -33,7 +33,7 @@ model Member {
   bio             String?
   linkLattes      String?
   linkORCID       String?
-  patronoId       String?
+
   cadeiraOcupacao String?
   avatarUrl       String?
 
@@ -44,10 +44,9 @@ model Member {
 
   // A MÁGICA 2: Auto-relacionamento (O patrono é outro Membro)
   
-  // patrono   Member? @relation("PatronoHistorico", fields: [patronoId], references: [id])
-
-  // O Prisma exige declarar a lista inversa (quem tem esse membro como patrono)
-  // afilhados Member[] @relation("PatronoHistorico")
+  patronoId       Int?
+  patrono         Member?  @relation("MembroPatrono", fields: [patronoId], references: [id], onDelete: SetNull)
+  afilhados       Member[] @relation("MembroPatrono")
 
   cargosDiretoria MembroDiretoria[]
 }

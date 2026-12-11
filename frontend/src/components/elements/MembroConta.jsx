@@ -6,9 +6,12 @@ const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 export default function MeuPerfil() {
   // Estados do perfil de membro e conta
   const [nome, setNome] = useState('');
-  const [cargo, setCargo] = useState('Membro Titular');
+  const [cargo, setCargo] = useState('Membro Efetivo');
   const [cadeiraOcupacao, setCadeiraOcupacao] = useState('');
-  const [patrono, setPatrono] = useState('');
+  const [patronoId, setPatronoId] = useState('');
+  const [patronos, setPatronos] = useState([]);
+  const [carregandoPatronos, setCarregandoPatronos] = useState(true);
+
   const [linkLattes, setLinkLattes] = useState('');
   const [linkORCID, setLinkORCID] = useState('');
   const [bio, setBio] = useState('');
@@ -23,26 +26,40 @@ export default function MeuPerfil() {
   const [salvandoConta, setSalvandoConta] = useState(false);
 
   useEffect(() => {
-    const carregarPerfil = async () => {
-      try {
-        const response = await fetch(`${apiURL}/api/auth/profile`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
-          },
-        });
+    let ativo = true;
 
-        if (response.ok) {
-          const dadosDoBanco = await response.json();
+    const carregarDados = async () => {
+      try {
+        const [resPerfil, resMembros] = await Promise.all([
+          fetch(`${apiURL}/api/auth/profile`, {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('token')}`,
+            },
+          }),
+          fetch(`${apiURL}/api/auth/members`),
+        ]);
+
+        if (!ativo) return;
+
+        let meuMembroId = null;
+
+        if (resPerfil.ok) {
+          const dadosDoBanco = await resPerfil.json();
+          meuMembroId = dadosDoBanco.id ?? null;
 
           setNome(dadosDoBanco.name || '');
-          setCargo(dadosDoBanco.cargo || 'Membro Titular');
+          setCargo(dadosDoBanco.cargo || 'Membro Efetivo');
           setCadeiraOcupacao(
             dadosDoBanco.cadeiraOcupacao
               ? String(dadosDoBanco.cadeiraOcupacao).replace(/\D/g, '')
               : ''
           );
-          setPatrono(dadosDoBanco.patrono || dadosDoBanco.patronoId || '');
+
+          const idPatronoSalvo =
+            dadosDoBanco.patronoId ?? dadosDoBanco.patrono?.id ?? '';
+          setPatronoId(idPatronoSalvo ? String(idPatronoSalvo) : '');
+
           setLinkLattes(dadosDoBanco.linkLattes || '');
           setLinkORCID(dadosDoBanco.linkORCID || '');
           setBio(dadosDoBanco.bio || '');
@@ -53,13 +70,52 @@ export default function MeuPerfil() {
             setFotoPreview(avatar.startsWith('http') ? avatar : `${apiURL}${avatar}`);
           }
         }
+
+        if (resMembros.ok) {
+          const dadosMembros = await resMembros.json();
+          const lista = Array.isArray(dadosMembros)
+            ? dadosMembros
+            : dadosMembros.members || [];
+
+          const apenasPatronos = lista
+            .filter((m) => {
+              const cargoNormalizado = (m.cargo || '').trim().toLowerCase();
+              const ehCargoPatrono =
+                cargoNormalizado === 'patrono' ||
+                cargoNormalizado === 'patronesse';
+
+              // Evita auto-vínculo caso o próprio usuário tenha esse cargo
+              return (
+                ehCargoPatrono &&
+                (meuMembroId === null || String(m.id) !== String(meuMembroId))
+              );
+            })
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
+
+          setPatronos(apenasPatronos);
+        }
       } catch (error) {
         console.error('Erro ao buscar os dados do perfil:', error);
+      } finally {
+        if (ativo) setCarregandoPatronos(false);
       }
     };
 
-    carregarPerfil();
+    carregarDados();
+
+    return () => {
+      ativo = false;
+    };
   }, []);
+
+  const ehPatrono = cargo === 'Patrono' || cargo === 'Patronesse';
+
+  const handleCargoChange = (novoCargo) => {
+    setCargo(novoCargo);
+    if (novoCargo === 'Patrono' || novoCargo === 'Patronesse') {
+      setPatronoId('');
+    }
+  };
 
   const handleFotoChange = (e) => {
     const file = e.target.files[0];
@@ -80,7 +136,7 @@ export default function MeuPerfil() {
       name: nome.trim(),
       cargo,
       cadeiraOcupacao: cadeiraOcupacao ? cadeiraOcupacao.padStart(2, '0') : '',
-      patronoId: patrono.trim(),
+      patronoId: !ehPatrono && patronoId ? Number(patronoId) : null,
       linkLattes: linkLattes.trim(),
       linkORCID: linkORCID.trim(),
       bio: bio.trim(),
@@ -112,7 +168,7 @@ export default function MeuPerfil() {
   };
 
   // =========================================================================
-  // SUBMIT 2: DADOS DA CONTA (User) -> /api/auth/acount (FormData)
+  // SUBMIT 2: DADOS DA CONTA (User) -> /api/auth/account (FormData)
   // =========================================================================
   const handleSubmitConta = async (e) => {
     e.preventDefault();
@@ -190,16 +246,17 @@ export default function MeuPerfil() {
                     id='cargo'
                     className='conta-select-input'
                     value={cargo}
-                    onChange={(e) => setCargo(e.target.value)}
+                    onChange={(e) => handleCargoChange(e.target.value)}
                   >
-                    <option value="Membro Titular">Membro Titular</option>
+                    <option value="Membro Efetivo">Membro Efetivo</option>
                     <option value="Membro Emérito">Membro Emérito</option>
                     <option value="Membro Correspondente">Membro Correspondente</option>
-                    <option value="Membro Honorário">Membro Honorário</option>
-                    <option value="Presidente">Presidente</option>
-                    <option value="Vice-Presidente">Vice-Presidente</option>
-                    <option value="Secretário Geral">Secretário Geral</option>
-                    <option value="Tesoureiro">Tesoureiro</option>
+                    <option value="Membro Jovem Cientista">Membro Jovem Cientista</option>
+                    <option value="Membro Juvenil">Membro Juvenil</option>
+                    <option value="Membro Colaborador">Membro Colaborador</option>
+                    <option value="Membro Institucional">Membro Institucional</option>
+                    <option value="Membro Contribuinte">Membro Contribuinte</option>
+                    <option value="Membro Benemérito">Membro Benemérito</option>
                   </select>
                 </div>
               </div>
@@ -226,20 +283,37 @@ export default function MeuPerfil() {
               </div>
             </div>
 
-            {/* PATRONO */}
-            <div className='conta-content-form-item'>
-              <label htmlFor="patrono">NOME DO PATRONO</label>
-              <div className='conta-content-form-input'>
-                <span className='conta-content-form-input-icon'>🏛️</span>
-                <input
-                  type="text"
-                  id='patrono'
-                  placeholder='Digite o nome completo do patrono da cadeira'
-                  value={patrono}
-                  onChange={(e) => setPatrono(e.target.value)}
-                />
+            {/* PATRONO / PATRONESSE (LISTA SUSPENSA) */}
+            {!ehPatrono && (
+              <div className='conta-content-form-item'>
+                <label htmlFor="patronoId">PATRONO / PATRONESSE DA CADEIRA</label>
+                <div className='conta-content-form-input'>
+                  <span className='conta-content-form-input-icon'>🏛️</span>
+                  <select
+                    id='patronoId'
+                    className='conta-select-input'
+                    value={patronoId}
+                    onChange={(e) => setPatronoId(e.target.value)}
+                    disabled={carregandoPatronos}
+                  >
+                    <option value="">
+                      {carregandoPatronos
+                        ? 'Carregando patronos...'
+                        : patronos.length === 0
+                        ? 'Nenhum patrono cadastrado ainda'
+                        : 'Nenhum patrono vinculado'}
+                    </option>
+
+                    {patronos.map((p) => (
+                      <option key={p.id} value={String(p.id)}>
+                        {p.name}
+                        {p.cadeiraOcupacao ? ` — ${p.cadeiraOcupacao}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className='conta-content-form-item'>
               <label htmlFor="linkLattes">LINK DO CURRÍCULO LATTES</label>
