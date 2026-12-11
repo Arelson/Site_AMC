@@ -123,7 +123,7 @@ export default function PortalEventos() {
             // Se sua busca só atualiza no backend ao apertar Enter, chame aqui a função
             // que recarrega as notícias com busca vazia (ex: buscarNoticias('', filtroAtivo, 1))
           }}
-          placeholder="Pesquisar post e apertar Enter..."
+          placeholder="Pesquisar evento e apertar Enter..."
           ariaLabel="Pesquisar notícias"
           categorias={filtros}
           categoriaAtiva={filtroTempo}
