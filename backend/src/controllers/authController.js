@@ -12,77 +12,101 @@ export const register = async (req, res) => {
   try {
     const { name, email, password, inviteCode } = req.body;
 
-    //Validações iniciais
-    if (!inviteCode) {
-      return res.status(400).json({ error: 'Código de convite é obrigatório'})
-    }
-    //Usaremos Regex (Expressões regulares)
-    //(?=.*[a-zA-Z]) - Deve conter pelo menos uma letra maiúscula ou minúscula
-    //(?=.*/d) - Deve conter pelo menos um número
-    //(?=.*[\W_]) - Deve conter pelo menos um caractere especial(simbolo)
-    //.{8,} - Deve conter no mínimo 8 caracteres
-    const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
-    if (!passwordRegex.test(password)){
+    // Validações iniciais
+    if (!name || !email || !password || !inviteCode) {
       return res.status(400).json({
-        error: 'A senha deve ter no mínimo 8 caracteres, incluindo letras, numeros e simbolos.'
-      })
+        error: 'Nome, e-mail, senha e código de convite são obrigatórios.',
+      });
     }
 
-    //Verificar se o usuário já existe
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return res.status(400).json({
+        error: 'A senha deve ter no mínimo 8 caracteres, incluindo letras, números e símbolos.',
+      });
+    }
+
+    // Verificar se o usuário já existe
     const existingUser = await prisma.user.findUnique({
-      where: { email }
-    })
+      where: { email: emailNormalizado },
+    });
     if (existingUser) {
-      return res.status(400).json({ error: 'Este email já está em uso' })
+      return res.status(400).json({ error: 'Este email já está em uso.' });
     }
 
-    //Validar o código de convite no Banco de Dados
+    // Validar o código de convite no Banco de Dados
     const validCode = await prisma.inviteCode.findUnique({
-      where: { code: inviteCode }
-    })
+      where: { code: inviteCode.trim() },
+    });
     if (!validCode || validCode.isUsed) {
-      return res.status(400).json({error: 'Código de convite inválido ou já utilizado'})
+      return res.status(400).json({
+        error: 'Código de convite inválido ou já utilizado.',
+      });
     }
+
     const role = validCode.role;
-    //Criptografar a senha
     const hashedPassword = await bcrypt.hash(password, 10);
-    
-    //Salvar o usuário e atualizar o código
+
+    // Transação única: salva User, vincula/cria Member (só se for MEMBER) e queima o convite
     const newUser = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
-          name,
-          email,
+          name: name.trim(),
+          email: emailNormalizado,
           password: hashedPassword,
-          role: role,
-          member: {
-            create: {
-              name: name,
-              email: email
-            },
-          },
+          role,
         },
       });
 
+      // ADMIN não entra aqui, logo nunca ganha perfil em Member
+      if (role === 'MEMBER') {
+        const perfilExistente = await tx.member.findFirst({
+          where: {
+            email: { equals: emailNormalizado, mode: 'insensitive' },
+            userId: null,
+          },
+        });
+
+        if (perfilExistente) {
+          // Reaproveita o perfil já criado pelo Admin sem duplicar
+          await tx.member.update({
+            where: { id: perfilExistente.id },
+            data: { userId: user.id },
+          });
+        } else {
+          // Cria um perfil novo caso não exista
+          await tx.member.create({
+            data: {
+              name: name.trim(),
+              email: emailNormalizado,
+              userId: user.id,
+            },
+          });
+        }
+      }
+
       await tx.inviteCode.update({
         where: { id: validCode.id },
-        data: { isUsed: true }
-      })
+        data: { isUsed: true },
+      });
 
       return user;
-    })
+    });
 
-    return res.status(201).json({ 
+    return res.status(201).json({
       name: newUser.name,
       id: newUser.id,
       email: newUser.email,
-      role: newUser.role
-    })
+      role: newUser.role,
+    });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ error: 'Erro interno do servidor' });
+    return res.status(500).json({ error: 'Erro interno do servidor.' });
   }
-}
+};
+
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
