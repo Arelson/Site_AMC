@@ -302,29 +302,55 @@ export const criarMembroAdmin = async (req, res) => {
 
 export const atualizarMembroAdmin = async (req, res) => {
   try {
-    const { id } = req.params; // ID do membro (na url: /api/members/:id)
-    const { name, cargo, cadeiraOcupacao, linkLattes, linkORCID, bio, patrono, email } = req.body;
+    const { id } = req.params;
+    const {
+      name,
+      cargo,
+      cadeiraOcupacao,
+      linkLattes,
+      linkORCID,
+      bio,
+      patrono,
+      patronoId,
+      email,
+    } = req.body;
+
+    const membroId = Number(id);
 
     const membroAntigo = await prisma.member.findUnique({
-      where: { id: Number(id) }
+      where: { id: membroId },
     });
 
     if (!membroAntigo) {
-      return res.status(404).json({ error: "Membro não encontrado." });
+      return res.status(404).json({ error: 'Membro não encontrado.' });
+    }
+
+    // Aceita tanto `patrono` quanto `patronoId` do frontend
+    const valorPatrono = patronoId !== undefined ? patronoId : patrono;
+    let patronoIdFinal = membroAntigo.patronoId;
+
+    if (valorPatrono !== undefined) {
+      if (valorPatrono === '' || valorPatrono === null) {
+        patronoIdFinal = null;
+      } else {
+        const idConvertido = Number(valorPatrono);
+        if (Number.isNaN(idConvertido) || idConvertido === membroId) {
+          return res.status(400).json({ error: 'Patrono selecionado é inválido.' });
+        }
+        patronoIdFinal = idConvertido;
+      }
     }
 
     let avatarUrlFinal = membroAntigo.avatarUrl;
     let deletarFotoVelha = false;
 
-    // Se o Admin mandou uma foto NOVA para substituir
     if (req.file) {
       avatarUrlFinal = `/uploads/images/avatars/${req.file.filename}`;
       deletarFotoVelha = true;
     }
 
-    // Atualiza os dados no banco
     const membroAtualizado = await prisma.member.update({
-      where: { id: Number(id) },
+      where: { id: membroId },
       data: {
         name: name || membroAntigo.name,
         cargo: cargo || null,
@@ -332,18 +358,17 @@ export const atualizarMembroAdmin = async (req, res) => {
         linkLattes: linkLattes || null,
         linkORCID: linkORCID || null,
         bio: bio || null,
-        patronoId: patrono,
+        patronoId: patronoIdFinal,
         avatarUrl: avatarUrlFinal,
-        email: email
-      }
+        email: email || membroAntigo.email,
+      },
     });
 
     // FAXINA FÍSICA: Se substituiu a foto, deleta a antiga
-    if (deletarFotoVelha && membroAntigo.avatarUrl) {
-      const urlLimpa = membroAntigo.avatarUrl.replace(/^\//, ''); 
-      // Ajuste os ".." conforme a profundidade da sua pasta controller
+    if (deletarFotoVelha && membroAntigo.avatarUrl && membroAntigo.avatarUrl !== 'default.png') {
+      const urlLimpa = membroAntigo.avatarUrl.replace(/^\//, '');
       const pathAntigo = path.resolve(__dirname, '..', '..', '..', urlLimpa);
-      
+
       if (fs.existsSync(pathAntigo)) {
         fs.unlinkSync(pathAntigo);
         console.log('🗑️ Avatar antigo do membro deletado!');
@@ -355,17 +380,16 @@ export const atualizarMembroAdmin = async (req, res) => {
       'UPDATE',
       'Member',
       membroAtualizado.id,
-      {title: 'Membro atualizado'}
-    )
+      { title: 'Membro atualizado' }
+    );
 
     return res.status(200).json({
       message: 'Membro atualizado com sucesso!',
-      membro: membroAtualizado
+      membro: membroAtualizado,
     });
-
   } catch (error) {
-    console.error("Erro ao atualizar membro pelo admin:", error);
-    return res.status(500).json({ error: "Erro interno ao atualizar membro." });
+    console.error('Erro ao atualizar membro pelo admin:', error);
+    return res.status(500).json({ error: 'Erro interno ao atualizar membro.' });
   }
 };
 

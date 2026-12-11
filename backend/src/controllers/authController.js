@@ -173,6 +173,19 @@ export const updateProfile = async (req, res) => {
     // req.userId vem do seu middleware de JWT
     const { name, cargo, cadeiraOcupacao, linkLattes, bio, patronoId, linkORCID } = req.body;
 
+    let patronoIdFinal = undefined;
+    if (patronoId !== undefined) {
+      if (patronoId === '' || patronoId === null) {
+        patronoIdFinal = null;
+      } else {
+        const idConvertido = Number(patronoId);
+        if (Number.isNaN(idConvertido) || idConvertido === membroAtual.id) {
+          return res.status(400).json({ error: 'Patrono selecionado é inválido.' });
+        }
+        patronoIdFinal = idConvertido;
+      }
+    }
+
     // Usamos upsert: Atualiza se existir, Cria se der algum erro no passado e não existir
     const updatedMember = await prisma.member.upsert({
       where: { userId: req.userId },
@@ -183,7 +196,7 @@ export const updateProfile = async (req, res) => {
         linkLattes,
         linkORCID,
         bio,
-        patronoId
+        patronoIdFinal
       },
       create: {
         userId: req.userId,
@@ -193,7 +206,7 @@ export const updateProfile = async (req, res) => {
         linkLattes,
         linkORCID,
         bio,
-        patronoId
+        patronoIdFinal
       },
     });
 

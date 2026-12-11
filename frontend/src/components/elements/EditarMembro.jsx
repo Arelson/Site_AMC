@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import './CriarMembro.css'; // Reaproveita o mesmo CSS!
+import './CriarMembro.css';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+const resolverUrlAvatar = (avatar) => {
+  if (!avatar || avatar === 'default.png') return '';
+  return avatar.startsWith('http') ? avatar : `${apiURL}${avatar}`;
+};
+
 export default function FormEditarMembro({ membroId, onVoltar }) {
   const [name, setNome] = useState('');
-  const [cargo, setCargo] = useState('');
+  const [cargo, setCargo] = useState('Membro Efetivo');
   const [cadeiraOcupacao, setCadeiraOcupacao] = useState('');
   const [linkLattes, setLinkLattes] = useState('');
   const [linkORCID, setLinkORCID] = useState('');
   const [bio, setBio] = useState('');
   const [email, setEmail] = useState('');
-  const [patrono, setPatrono] = useState('');
-  
+  const [patronoId, setPatronoId] = useState('');
+
+  const [patronos, setPatronos] = useState([]);
+
   // Estados para a Foto
   const [fotoFile, setFotoFile] = useState(null);
   const [fotoPreview, setFotoPreview] = useState('');
@@ -20,52 +27,91 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
   const [mensagem, setMensagem] = useState({ texto: '', tipo: '' });
   const [loading, setLoading] = useState(true);
 
-  // 1. Busca os dados atuais do Membro ao abrir a tela
+  // 1. Busca os dados do membro e a lista de patronos em paralelo
   useEffect(() => {
-    const carregarMembro = async () => {
+    if (!membroId) return;
+
+    let ativo = true;
+
+    const carregarDados = async () => {
       try {
-        // Ajuste esta rota caso a sua rota de buscar membro por ID seja diferente
-        const response = await fetch(`${apiURL}/api/auth/members/${membroId}`);
-        
-        if (response.ok) {
-          const dados = await response.json();
+        const [resMembro, resTodos] = await Promise.all([
+          fetch(`${apiURL}/api/auth/members/${membroId}`),
+          fetch(`${apiURL}/api/auth/members`),
+        ]);
+
+        if (!ativo) return;
+
+        if (resMembro.ok) {
+          const dados = await resMembro.json();
           setNome(dados.name || '');
-          setCargo(dados.cargo || '');
-          setCadeiraOcupacao(dados.cadeiraOcupacao ? dados.cadeiraOcupacao.replace(/\D/g, '') : '');
+          setCargo(dados.cargo || 'Membro Efetivo');
+          setCadeiraOcupacao(
+            dados.cadeiraOcupacao
+              ? String(dados.cadeiraOcupacao).replace(/\D/g, '')
+              : ''
+          );
           setLinkLattes(dados.linkLattes || '');
           setLinkORCID(dados.linkORCID || '');
           setBio(dados.bio || '');
-          setEmail(dados.email || '');
-          setPatrono(dados.patronoId || '');
+          setEmail(dados.email || dados.user?.email || '');
+          setPatronoId(dados.patronoId ? String(dados.patronoId) : '');
 
-          if (dados.avatarUrl) {
-            setFotoPreview(`${apiURL}${dados.avatarUrl}`);
-          } else if (dados.user && dados.user.avatarUrl) {
-            // Pega a foto do usuário vinculado caso não tenha uma foto própria de membro
-            setFotoPreview(`${apiURL}${dados.user.avatarUrl}`);
-          }
+          const avatar = dados.avatarUrl || dados.user?.avatarUrl;
+          setFotoPreview(resolverUrlAvatar(avatar));
         } else {
           setMensagem({ texto: 'Erro ao carregar dados do membro.', tipo: 'erro' });
         }
+
+        if (resTodos.ok) {
+          const todos = await resTodos.json();
+          const lista = Array.isArray(todos) ? todos : todos.members || [];
+
+          const apenasPatronos = lista
+            .filter((m) => {
+              const cargoNormalizado = (m.cargo || '').trim().toLowerCase();
+              const ehCargoPatrono =
+                cargoNormalizado === 'patrono' ||
+                cargoNormalizado === 'patronesse';
+
+              // Impede que o membro selecione a si mesmo como patrono
+              return ehCargoPatrono && String(m.id) !== String(membroId);
+            })
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
+
+          setPatronos(apenasPatronos);
+        }
       } catch (error) {
-        console.error("Erro ao buscar membro:", error);
-        setMensagem({ texto: 'Erro de conexão.', tipo: 'erro' });
+        if (ativo) {
+          console.error('Erro ao buscar membro:', error);
+          setMensagem({ texto: 'Erro de conexão.', tipo: 'erro' });
+        }
       } finally {
-        setLoading(false);
+        if (ativo) setLoading(false);
       }
     };
 
-    if (membroId) {
-      carregarMembro();
-    }
+    carregarDados();
+
+    return () => {
+      ativo = false;
+    };
   }, [membroId]);
 
-  // Lida com a seleção da nova foto no computador
+  const ehPatrono = cargo === 'Patrono' || cargo === 'Patronesse';
+
+  const handleCargoChange = (novoCargo) => {
+    setCargo(novoCargo);
+    if (novoCargo === 'Patrono' || novoCargo === 'Patronesse') {
+      setPatronoId('');
+    }
+  };
+
   const handleFotoChange = (e) => {
     const file = e.target.files[0];
     if (file) {
       setFotoFile(file);
-      setFotoPreview(URL.createObjectURL(file)); // Mostra o preview na hora
+      setFotoPreview(URL.createObjectURL(file));
     }
   };
 
@@ -74,39 +120,48 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
     e.preventDefault();
     setMensagem({ texto: 'Salvando alterações...', tipo: 'loading' });
 
-    // Como tem upload de foto (multer), OBRIGATORIAMENTE usamos FormData
     const formData = new FormData();
-    formData.append('name', name);
-    if (cargo) formData.append('cargo', cargo);
-    if (cadeiraOcupacao) formData.append('cadeiraOcupacao', cadeiraOcupacao);
-    if (linkLattes) formData.append('linkLattes', linkLattes);
-    if (linkORCID) formData.append('linkORCID', linkORCID);
-    if (bio) formData.append('bio', bio);
-    if (fotoFile) formData.append('foto', fotoFile);
-    if (email) formData.append('email', email);
-    if (patrono) formData.append('patrono', patrono)
+    formData.append('name', name.trim());
+    formData.append('cargo', cargo);
+    formData.append(
+      'cadeiraOcupacao',
+      cadeiraOcupacao ? `${cadeiraOcupacao.padStart(2, '0')}` : ''
+    );
+    formData.append('linkLattes', linkLattes.trim());
+    formData.append('linkORCID', linkORCID.trim());
+    formData.append('bio', bio.trim());
+    formData.append('email', email.trim());
+    // Envia sempre `patronoId` (inclusive vazio) para permitir desvincular um patrono
+    formData.append('patrono', !ehPatrono && patronoId ? patronoId : '');
+
+    if (fotoFile) {
+      formData.append('foto', fotoFile);
+    }
 
     try {
-      // Usando a rota de PUT que criamos no controlador do Admin
       const response = await fetch(`${apiURL}/api/admin/members/${membroId}`, {
         method: 'PATCH',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-          // Não coloque 'Content-Type' aqui. O FormData faz isso automaticamente!
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
-        body: formData
+        body: formData,
       });
 
       if (response.ok) {
-        setMensagem({ texto: 'Perfil do membro atualizado com sucesso!', tipo: 'sucesso' });
-        // Opcional: Voltar automaticamente após 2 segundos
+        setMensagem({
+          texto: 'Perfil do membro atualizado com sucesso!',
+          tipo: 'sucesso',
+        });
         setTimeout(() => onVoltar(), 1000);
       } else {
-        const erroData = await response.json();
-        setMensagem({ texto: erroData.error || 'Erro ao atualizar.', tipo: 'erro' });
+        const erroData = await response.json().catch(() => ({}));
+        setMensagem({
+          texto: erroData.error || 'Erro ao atualizar.',
+          tipo: 'erro',
+        });
       }
     } catch (error) {
-      console.error("Erro no envio:", error);
+      console.error('Erro no envio:', error);
       setMensagem({ texto: 'Erro de conexão com o servidor.', tipo: 'erro' });
     }
   };
@@ -119,7 +174,9 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
     <div className="form-admin-interno">
       <div className="form-admin-header">
         <h2>EDITAR MEMBRO</h2>
-        <button type="button" className="btn-voltar" onClick={onVoltar}>← Voltar para Gestão</button>
+        <button type="button" className="btn-voltar" onClick={onVoltar}>
+          ← Voltar para Gestão
+        </button>
       </div>
 
       {mensagem.texto && (
@@ -127,19 +184,28 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
       )}
 
       <form onSubmit={handleSubmit} className="admin-form">
-        
-        {/* ÁREA DA FOTO DE PERFIL (Para o Admin Alterar) */}
+        {/* ÁREA DA FOTO DE PERFIL */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '20px' }}>
-          <div 
-            style={{ 
-              width: '100px', height: '100px', borderRadius: '50%', 
-              backgroundColor: '#eaeaea', overflow: 'hidden', 
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              border: '2px solid #ccc', marginBottom: '10px'
+          <div
+            style={{
+              width: '100px',
+              height: '100px',
+              borderRadius: '50%',
+              backgroundColor: '#eaeaea',
+              overflow: 'hidden',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              border: '2px solid #ccc',
+              marginBottom: '10px',
             }}
           >
             {fotoPreview ? (
-              <img src={fotoPreview} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img
+                src={fotoPreview}
+                alt="Preview"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
             ) : (
               <span style={{ fontSize: '30px', color: '#888' }}>
                 {name ? name.charAt(0).toUpperCase() : '👤'}
@@ -148,11 +214,11 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
           </div>
           <label style={{ cursor: 'pointer', color: '#0056b3', fontSize: '13px', fontWeight: 'bold' }}>
             📎 Alterar Foto do Membro
-            <input 
-              type="file" 
-              accept="image/*" 
-              onChange={handleFotoChange} 
-              style={{ display: 'none' }} 
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFotoChange}
+              style={{ display: 'none' }}
             />
           </label>
         </div>
@@ -160,7 +226,12 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
         {/* CAMPOS DE TEXTO */}
         <div className="form-grupo">
           <label>Nome Completo *</label>
-          <input type="text" value={name} onChange={(e) => setNome(e.target.value)} required />
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setNome(e.target.value)}
+            required
+          />
         </div>
 
         <div className="form-group">
@@ -176,18 +247,6 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
           />
         </div>
 
-        <div className="form-group">
-          <label htmlFor="patrono">Nome do Patrono</label>
-          <input
-            id="patrono"
-            type="text"
-            className="input-form"
-            value={patrono}
-            onChange={(e) => setPatrono(e.target.value)}
-            placeholder="Digite o nome completo do patrono..."
-          />
-        </div>
-
         <div className="form-grupo-duplo">
           <div className="form-group">
             <label htmlFor="cargo">Cargo / Categoria</label>
@@ -195,18 +254,22 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
               id="cargo"
               className="select-form"
               value={cargo}
-              onChange={(e) => setCargo(e.target.value)}
+              onChange={(e) => handleCargoChange(e.target.value)}
             >
-              <option value="Membro Titular">Membro Titular</option>
+              <option value="Membro Efetivo">Membro Efetivo</option>
               <option value="Membro Emérito">Membro Emérito</option>
               <option value="Membro Correspondente">Membro Correspondente</option>
-              <option value="Membro Honorário">Membro Honorário</option>
-              <option value="Presidente">Presidente</option>
-              <option value="Vice-Presidente">Vice-Presidente</option>
-              <option value="Secretário Geral">Secretário Geral</option>
-              <option value="Tesoureiro">Tesoureiro</option>
+              <option value="Membro Jovem Cientista">Membro Jovem Cientista</option>
+              <option value="Membro Juvenil">Membro Juvenil</option>
+              <option value="Membro Colaborador">Membro Colaborador</option>
+              <option value="Membro Institucional">Membro Institucional</option>
+              <option value="Membro Contribuinte">Membro Contribuinte</option>
+              <option value="Membro Benemérito">Membro Benemérito</option>
+              <option value="Patrono">Patrono</option>
+              <option value="Patronesse">Patronesse</option>
             </select>
           </div>
+
           <div className="form-group">
             <label htmlFor="cadeira">Cadeira de Ocupação</label>
             <div className="input-prefix-group">
@@ -218,7 +281,6 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
                 className="input-com-prefixo"
                 value={cadeiraOcupacao}
                 onChange={(e) => {
-                  // Permite digitar apenas números
                   const apenasNumeros = e.target.value.replace(/\D/g, '');
                   setCadeiraOcupacao(apenasNumeros);
                 }}
@@ -229,22 +291,62 @@ export default function FormEditarMembro({ membroId, onVoltar }) {
           </div>
         </div>
 
+        {/* LISTA SUSPENSA DE PATRONO / PATRONESSE */}
+        {!ehPatrono && (
+          <div className="form-group">
+            <label htmlFor="patronoId">Patrono / Patronesse da Cadeira</label>
+            <select
+              id="patronoId"
+              className="select-form"
+              value={patronoId}
+              onChange={(e) => setPatronoId(e.target.value)}
+            >
+              <option value="">
+                {patronos.length === 0
+                  ? 'Nenhum patrono cadastrado ainda'
+                  : 'Nenhum patrono vinculado'}
+              </option>
+
+              {patronos.map((p) => (
+                <option key={p.id} value={String(p.id)}>
+                  {p.name}
+                  {p.cadeiraOcupacao ? ` — ${p.cadeiraOcupacao}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="form-grupo">
           <label>Link do Lattes</label>
-          <input type="url" value={linkLattes} onChange={(e) => setLinkLattes(e.target.value)} />
+          <input
+            type="url"
+            value={linkLattes}
+            onChange={(e) => setLinkLattes(e.target.value)}
+          />
         </div>
 
         <div className="form-grupo">
           <label>Link ORCID</label>
-          <input type="url" value={linkORCID} onChange={(e) => setLinkORCID(e.target.value)} />
+          <input
+            type="url"
+            value={linkORCID}
+            onChange={(e) => setLinkORCID(e.target.value)}
+          />
         </div>
 
         <div className="form-grupo">
           <label>Biografia Curta</label>
-          <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows="4"></textarea>
+          <textarea
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            rows="4"
+          ></textarea>
         </div>
 
-        <button type="submit" className="admin-btn-salvar">Salvar Alterações</button>
+        <button type="submit" className="admin-btn-salvar">
+          Salvar Alterações
+        </button>
       </form>
     </div>
   );
