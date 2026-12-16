@@ -21,6 +21,7 @@ import logo_UFMA from '../assets/logo_ufma.png';
 import logo_ifma from '../assets/logo_ifma.png';
 import logo_creama from '../assets/LOGO-CREA-MA.png';
 import logo_UEMA from '../assets/logo-uema-site.png';
+import logo_AUDEN from '../assets/AUDEN.png'
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -77,6 +78,13 @@ const ACORDOS_COOPERACAO = [
     sigla: 'UEMA',
     logo: logo_UEMA,
     url: 'https://www.uema.br/'
+  },
+  {
+    id: 6,
+    nome: 'Faculdade Auden Educacional',
+    sigla: 'FAED',
+    logo: logo_AUDEN,
+    url: 'https://auden.edu.br/',
   }
 ];
 
