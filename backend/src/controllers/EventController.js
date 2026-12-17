@@ -25,12 +25,16 @@ export const createEvent = async (req, res) => {
       },
     });
 
+    const dataEventoBr = new Date(newEvent.date).toLocaleDateString('pt-BR');
     await logAction(
       req.userId,
       'CREATE',
       'Event',
       newEvent.id,
-      {title: 'Novo evento publicado'}
+      {
+        title: newEvent.title,
+        message: `Evento "${newEvent.title}" criado para ${dataEventoBr} (${newEvent.location}).`,
+      }
     )
 
     // 4. Devolvemos o evento recém-criado com status 201 (Created)
@@ -102,7 +106,10 @@ export const updateEvent = async (req, res) => {
       'UPDATE',
       'Event',
       updatedEvent.id,
-      {title: 'Evento atualizado'}
+      {
+        title: updatedEvent.title,
+        message: `Informações do evento "${updatedEvent.title}" atualizadas.`,
+      }
     )
 
     return res.status(200).json(updatedEvent);
@@ -121,7 +128,7 @@ export const deleteEvent = async (req, res) => {
   try {
     const { id } = req.params;
 
-    await prisma.events.delete({
+    const deletedEvent = await prisma.events.delete({
       where: { id: Number(id) },
     });
 
@@ -129,8 +136,11 @@ export const deleteEvent = async (req, res) => {
       req.userId,
       'DELETE',
       'Event',
-      null,
-      {title: 'Evento deletado'}
+      deletedEvent.id,
+      {
+        title: deletedEvent.title,
+        message: `Evento "${deletedEvent.title}" excluído.`,
+      }
     )
 
     return res.status(200).json({ message: 'Evento deletado com sucesso.' });
@@ -211,10 +221,13 @@ export const exportRegistrations = async (req, res) =>{
       return res.status(400).json({ error: "Evento inválido." });
     }
 
-    const inscricoes = await prisma.eventRegistration.findMany({
-      where: { eventId: id },
-      orderBy: { createdAt: 'asc' }
-    })
+    const [evento, inscricoes] = await Promise.all([
+      prisma.events.findUnique({ where: { id }, select: { title: true } }),
+      prisma.eventRegistration.findMany({
+        where: { eventId: id },
+        orderBy: { createdAt: 'asc' }
+      }),
+    ]);
 
     const linhas = [['Nome', 'CPF', 'Matricula', 'Email', 'Telefone', 'Data de inscricao']];
     inscricoes.forEach(i => {
@@ -232,7 +245,11 @@ export const exportRegistrations = async (req, res) =>{
     const csv = '\uFEFF' + linhas.map(l => l.map(csvCell).join(';')).join('\n') + '\n';
 
     // Exportar dados pessoais (LGPD) fica registrado no histórico de ações
-    await logAction(req.userId, 'EXPORT', 'EventRegistration', id, { title: 'Lista de inscritos exportada' });
+    const nomeEvento = evento?.title || `Evento #${id}`;
+    await logAction(req.userId, 'EXPORT', 'EventRegistration', id, {
+      title: nomeEvento,
+      message: `Lista com ${inscricoes.length} inscrito(s) do evento "${nomeEvento}" exportada em CSV.`,
+    });
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="inscritos_evento_${id}.csv"`);

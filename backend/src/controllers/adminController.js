@@ -33,12 +33,16 @@ export const generateInviteCode = async (req, res) => {
       }
     })
 
+    const papelLabel = role === 'ADMIN' ? 'Administrador' : 'Membro';
     await logAction(
       req.userId,
       'CREATE',
       'InviteCode',
       newInvite.id,
-      {title: `Novo convite criado (${role})`}
+      {
+        title: `Convite para ${papelLabel}`,
+        message: `Código de convite gerado com perfil de ${papelLabel}.`,
+      }
     )
 
 
@@ -65,16 +69,20 @@ export const getInvites = async (req, res) => {
 
 export const deleteInvite = async (req, res) => {
   try {
-    await prisma.inviteCode.delete({
+    const conviteRemovido = await prisma.inviteCode.delete({
       where: { id: Number(req.params.id) }
     });
 
+    const papelLabel = conviteRemovido.role === 'ADMIN' ? 'Administrador' : 'Membro';
     await logAction(
       req.userId,
       'DELETE',
       'InviteCode',
-      null,
-      {title: 'Convite deletado'}
+      conviteRemovido.id,
+      {
+        title: `Convite #${conviteRemovido.id}`,
+        message: `Código de convite (${papelLabel}) excluído.`,
+      }
     )
 
     return res.status(200).json({ message: 'Código excluído com sucesso!' })
@@ -220,6 +228,11 @@ export const updatePostStatusAdmin = async (req, res) => {
   }
 
   try {
+    const postAnterior = await prisma.post.findUnique({
+      where: { id: Number(id) },
+      select: { status: true, title: true }
+    });
+
     const postAtualizado = await prisma.post.update({
       where: { id: Number(id) },
       data: { status }
@@ -230,7 +243,12 @@ export const updatePostStatusAdmin = async (req, res) => {
       'UPDATE',
       'Post',
       postAtualizado.id,
-      {title: `Estatus atualizado para: ${status}`}
+      {
+        title: postAtualizado.title,
+        message: postAnterior
+          ? `Status da postagem "${postAtualizado.title}" alterado de ${postAnterior.status} para ${status}.`
+          : `Status da postagem "${postAtualizado.title}" alterado para ${status}.`,
+      }
     )
 
     return res.status(200).json({ 
@@ -248,7 +266,7 @@ export const deletePostAdmin = async (req, res) => {
   const { id } = req.params;
 
   try {
-    await prisma.post.delete({
+    const postExcluido = await prisma.post.delete({
       where: { id: Number(id) }
     });
 
@@ -256,8 +274,11 @@ export const deletePostAdmin = async (req, res) => {
       req.userId,
       'DELETE',
       'Post',
-      null,
-      {title: 'Post deletado'}
+      postExcluido.id,
+      {
+        title: postExcluido.title,
+        message: `Postagem "${postExcluido.title}" excluída pela administração.`,
+      }
     )
     
     return res.status(200).json({ message: 'Publicação excluída com sucesso!' });
@@ -303,7 +324,10 @@ export const criarMembroAdmin = async (req, res) => {
       'CREATE',
       'Member',
       novoMembro.id,
-      {title: 'Membro criado'}
+      {
+        title: novoMembro.name,
+        message: `Membro "${novoMembro.name}" cadastrado${novoMembro.cargo ? ` como ${novoMembro.cargo}` : ''}.`,
+      }
     )
 
     return res.status(201).json(novoMembro);
@@ -391,12 +415,25 @@ export const atualizarMembroAdmin = async (req, res) => {
       }
     }
 
+    const camposAlterados = [];
+    if (membroAtualizado.name !== membroAntigo.name) camposAlterados.push('nome');
+    if (membroAtualizado.cargo !== membroAntigo.cargo) camposAlterados.push('cargo');
+    if (membroAtualizado.cadeiraOcupacao !== membroAntigo.cadeiraOcupacao) camposAlterados.push('cadeira');
+    if (membroAtualizado.bio !== membroAntigo.bio) camposAlterados.push('biografia');
+    if (membroAtualizado.email !== membroAntigo.email) camposAlterados.push('e-mail');
+    if (membroAtualizado.patronoId !== membroAntigo.patronoId) camposAlterados.push('patrono');
+    if (membroAtualizado.linkLattes !== membroAntigo.linkLattes || membroAtualizado.linkORCID !== membroAntigo.linkORCID) camposAlterados.push('links acadêmicos');
+    if (deletarFotoVelha) camposAlterados.push('foto');
+
     await logAction(
       req.userId,
       'UPDATE',
       'Member',
       membroAtualizado.id,
-      { title: 'Membro atualizado' }
+      {
+        title: membroAtualizado.name,
+        message: `Perfil do membro "${membroAtualizado.name}" atualizado${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
+      }
     );
 
     return res.status(200).json({
@@ -420,8 +457,11 @@ export const deleteMember = async (req, res) => {
       req.userId,
       'DELETE',
       'Member',
-      null,
-      {title: 'Membro deletado'}
+      member.id,
+      {
+        title: member.name,
+        message: `Membro "${member.name}" removido do quadro da academia.`,
+      }
     )
 
     return res.status(200).json({mensagem: "Membro deletado com sucesso!"})

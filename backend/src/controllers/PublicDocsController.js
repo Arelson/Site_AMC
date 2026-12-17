@@ -53,9 +53,13 @@ export const createDocs = async (req, res) => {
         await logAction(
             req.userId,
             'CREATE',
-            'docs',
+            'PublicDocument',
             newDocs.id,
-            { title: "Documento criado" }
+            {
+                title: newDocs.title,
+                category: newDocs.category,
+                message: `Documento "${newDocs.title}" (${newDocs.category}) adicionado ao acervo público.`,
+            }
         );
     
         return res.status(201).json(newDocs)
@@ -85,8 +89,10 @@ export const deleteDocs = async (req, res) => {
 
         await prisma.publicDocument.delete({ where: { id: Number(DocsID) } });
         
-        await logAction(req.userId, "DELETE", "docs", null, {
-            title: "Documento deletado",
+        await logAction(req.userId, "DELETE", "PublicDocument", docs.id, {
+            title: docs.title,
+            category: docs.category,
+            message: `Documento "${docs.title}" excluído do acervo público.`,
         });
 
         return res.status(200).json({

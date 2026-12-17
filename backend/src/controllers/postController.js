@@ -66,7 +66,10 @@ export const createPost = async (req, res) => {
       'CREATE',
       'Post',
       newPost.id,
-      {title: 'Post criado'}
+      {
+        title: newPost.title,
+        message: `Postagem "${newPost.title}" publicada no blog.`,
+      }
     )
 
     return res
@@ -209,9 +212,17 @@ export const updatePost = async (req, res) => {
       },
     });
 
+    const camposAlterados = [];
+    if (updatedPost.title !== postAtual.title) camposAlterados.push('título');
+    if (updatedPost.content !== postAtual.content) camposAlterados.push('conteúdo');
+    if (updatedPost.banner !== postAtual.banner) camposAlterados.push('banner');
+    if (updatedPost.pdfUrl !== postAtual.pdfUrl) camposAlterados.push('anexo PDF');
+    if (updatedPost.keywords !== postAtual.keywords) camposAlterados.push('palavras-chave');
+
     // 6. Regista no Histórico de Ações do Administrador
     await logAction(req.userId, "UPDATE", "Post", updatedPost.id, {
       title: updatedPost.title,
+      message: `Postagem "${updatedPost.title}" atualizada${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
     });
 
     return res
@@ -255,8 +266,11 @@ export const deletePost = async (req, res) => {
       req.userId,
       'DELETE',
       'Post',
-      null,
-      {title: 'Post deletado'}
+      postAtual.id,
+      {
+        title: postAtual.title,
+        message: `Postagem "${postAtual.title}" excluída do blog.`,
+      }
     )
 
     return res.status(200).json({ message: "Postagem deletada com sucesso!" });

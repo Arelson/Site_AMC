@@ -77,7 +77,10 @@ export const criarArtigo = async (req, res) => {
       'CREATE',
       'Article',
       novoArtigo.id,
-      {title: 'Artigo publicado'}
+      {
+        title: novoArtigo.title,
+        message: `Artigo científico "${novoArtigo.title}" publicado.`,
+      }
     )
 
     return res.status(201).json({
@@ -258,12 +261,21 @@ export const updateArticle = async (req, res) => {
       }
     }
 
+    const camposAlterados = [];
+    if (updatedArticle.title !== artigoAntigo.title) camposAlterados.push('título');
+    if (updatedArticle.abstract !== artigoAntigo.abstract) camposAlterados.push('resumo');
+    if (updatedArticle.keywords !== artigoAntigo.keywords) camposAlterados.push('palavras-chave');
+    if (gerouNovoArquivo) camposAlterados.push('arquivo PDF');
+
     await logAction(
       req.userId,
       'UPDATE',
       'Article',
       updatedArticle.id,
-      {title: 'Artigo atualizado'}
+      {
+        title: updatedArticle.title,
+        message: `Artigo "${updatedArticle.title}" atualizado${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
+      }
     )
 
     return res.status(200).json({
@@ -320,8 +332,11 @@ export const deleteArticle = async (req, res) => {
       req.userId,
       'DELETE',
       'Article',
-      null,
-      {title: 'Artigo deletado'}
+      artigo.id,
+      {
+        title: artigo.title,
+        message: `Artigo "${artigo.title}" excluído permanentemente.`,
+      }
     )
 
     return res.status(200).json({ message: "Artigo deletado com sucesso" });

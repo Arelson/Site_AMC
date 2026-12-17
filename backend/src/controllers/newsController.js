@@ -70,7 +70,10 @@ export const createNews = async (req, res) => {
       'CREATE',
       'News',
       novaNoticia.id,
-      {title: 'Noticia criada'}
+      {
+        title: novaNoticia.title,
+        message: `Notícia "${novaNoticia.title}" publicada no portal.`,
+      }
     )
 
     return res.status(201).json({
@@ -114,8 +117,11 @@ export const deleteNews = async (req, res) => {
       req.userId,
       'DELETE',
       'News',
-      null,
-      {title: 'Noticia deletada'}
+      noticia.id,
+      {
+        title: noticia.title,
+        message: `Notícia "${noticia.title}" excluída permanentemente.`,
+      }
     )
 
     return res.status(200).json({
@@ -185,8 +191,16 @@ export const updateNews = async (req, res) => {
       },
     });
 
+    const camposAlterados = [];
+    if (noticiaAtualizada.title !== noticiaAntiga.title) camposAlterados.push('título');
+    if (noticiaAtualizada.content !== noticiaAntiga.content) camposAlterados.push('conteúdo');
+    if (noticiaAtualizada.banner !== noticiaAntiga.banner) camposAlterados.push('banner');
+    if (noticiaAtualizada.pdfUrl !== noticiaAntiga.pdfUrl) camposAlterados.push('anexo PDF');
+    if (noticiaAtualizada.keywords !== noticiaAntiga.keywords) camposAlterados.push('palavras-chave');
+
     await logAction(req.userId, "UPDATE", "News", noticiaAtualizada.id, {
-      title: "Noticia atualizada",
+      title: noticiaAtualizada.title,
+      message: `Notícia "${noticiaAtualizada.title}" atualizada${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
     });
 
     return res.status(200).json({
@@ -339,7 +353,10 @@ export const updateStatusNews = async (req, res) => {
       'UPDATE',
       'News',
       noticiaAtualizada.id,
-      { title: `Estatus atualizado: ${noticiaAtualizada.status}` }
+      {
+        title: noticiaAtualizada.title,
+        message: `Status da notícia "${noticiaAtualizada.title}" alterado de ${noticiaExiste.status} para ${noticiaAtualizada.status}.`,
+      }
     );
 
     return res.status(200).json({

@@ -13,9 +13,9 @@
 /* --- CARDS DO TOPO --- */
 .visao-geral-generalinfo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .card-info {
@@ -23,10 +23,14 @@
   border: 1px solid #f3f4f6;
   border-radius: 0.75rem;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-  padding: 1.5rem;
-  min-height: 130px;
+  padding: 1.25rem 1.5rem;
+  min-height: 120px;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.4rem;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -40,6 +44,37 @@
 .card-info:nth-child(3)::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background-color: #f59e0b; }
 .card-info:nth-child(4)::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background-color: #8b5cf6; }
 
+.card-info-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.card-info-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b7280;
+}
+
+.card-info-icone.icone-azul { color: #3b82f6; }
+.card-info-icone.icone-verde { color: #10b981; }
+.card-info-icone.icone-amarelo { color: #f59e0b; }
+.card-info-icone.icone-roxo { color: #8b5cf6; }
+
+.card-info-valor {
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.1;
+}
+
+.card-info-sub {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
 
 /* --- TABELA DE HISTÓRICO --- */
 .visao-geral-recentactivity {
@@ -47,11 +82,87 @@
   flex-direction: column;
 }
 
+.historico-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
 .historico-titulo {
   font-size: 1.25rem;
   font-weight: 700;
   color: #1f2937;
-  margin-bottom: 1.5rem;
+  margin: 0 0 0.35rem 0;
+}
+
+.historico-politica {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.historico-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.historico-select {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+  color: #374151;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.historico-select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.btn-limpar-logs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+  color: #374151;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-limpar-logs:hover:not(:disabled) {
+  background-color: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.btn-limpar-logs:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.historico-feedback {
+  margin-bottom: 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.5rem;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.85rem;
 }
 
 .table-container {
@@ -86,6 +197,7 @@
   border-bottom: 1px solid #f3f4f6;
   font-size: 0.875rem;
   color: #4b5563;
+  vertical-align: middle;
 }
 
 .historico-table tr:hover td {
@@ -120,6 +232,7 @@
   align-items: center;
   justify-content: center;
   font-weight: bold;
+  flex-shrink: 0;
 }
 
 .usuario-textos {
@@ -165,13 +278,58 @@
   border-color: #fecaca;
 }
 
+.badge-export {
+  background-color: #ede9fe;
+  color: #5b21b6;
+  border-color: #ddd6fe;
+}
+
 .badge-default {
   background-color: #f3f4f6;
   color: #374151;
   border-color: #e5e7eb;
 }
 
-/* --- TEXTOS AUXILIARES --- */
+/* --- ITEM AFETADO E LINK --- */
+.item-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #1d4ed8;
+  text-decoration: none;
+  font-weight: 500;
+  padding: 0.2rem 0.45rem;
+  margin-left: -0.45rem;
+  border-radius: 0.375rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.item-link:hover {
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  text-decoration: underline;
+}
+
+.item-link .item-nome {
+  color: inherit;
+}
+
+.item-link .item-id {
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+.item-link-icone {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.item-estatico {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .item-nome {
   font-weight: 500;
   color: #374151;
@@ -180,21 +338,37 @@
 .item-id {
   color: #9ca3af;
   font-size: 0.75rem;
-  margin-left: 0.25rem;
+  margin-left: 0.15rem;
 }
 
 .detalhe-texto {
-  font-style: italic;
+  color: #374151;
+  line-height: 1.4;
 }
 
 .detalhe-vazio {
   color: #9ca3af;
 }
 
+/* --- RODAPÉ E PAGINAÇÃO --- */
+.historico-rodape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.historico-contagem {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
 /* --- RESPONSIVIDADE --- */
 @media (max-width: 768px) {
   .visao-geral { padding: 1rem; }
   .visao-geral-generalinfo { grid-template-columns: 1fr 1fr; }
+  .historico-cabecalho { align-items: flex-start; }
 }
 
 @media (max-width: 480px) {
