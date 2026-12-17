@@ -152,7 +152,6 @@ export default function GestaoBlogAdmin() {
 
   return (
     <div className='gestao-conteudo'>
-      <DashboardHeader />
       <section className='gestao-conteudo-content'>
         
         {loading ? (
