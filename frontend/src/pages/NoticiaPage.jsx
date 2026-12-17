@@ -5,6 +5,7 @@ import Header from '../components/layouts/Header.jsx';
 import Footer from '../components/layouts/Footer.jsx';
 import 'katex/dist/katex.min.css'; // Importa os estilos visuais das equações
 import './NoticiaPage.css';
+import { sanitizeHtml } from '../components/utils/sanitizeHtml';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -138,7 +139,7 @@ export default function NoticiaPage() {
         <div 
           ref={conteudoRef}
           className="noticia-conteudo-html"
-          dangerouslySetInnerHTML={{ __html: noticia.content }} 
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(noticia.content) }} 
         />
 
         {noticia.pdfUrl && (

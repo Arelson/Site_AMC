@@ -53,7 +53,6 @@ export default function GestaoArtigosMember({ handleCriarArtigo = () => { }, han
                     } else {
                         setArtigos([]); // Se não achar a lista em nenhum lugar, fica vazio
                     }
-                    console.log('datas encontradas:', data);
                 } else {
                     console.error('Erro ao buscar artigos:', response.status)
                 }

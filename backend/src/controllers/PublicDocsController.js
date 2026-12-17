@@ -4,7 +4,6 @@ import { logAction } from "../utils/logger.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
-import { title } from "process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,7 +20,6 @@ const apagarArquivoFisico = (caminhoRelativo) => {
 
     if (fs.existsSync(caminhoAbsoluto)) {
       fs.unlinkSync(caminhoAbsoluto);
-      console.log(`🗑️ Arquivo apagado do servidor: ${caminhoAbsoluto}`);
     }
   } catch (error) {
     console.error(`Erro ao tentar apagar o arquivo ${caminhoRelativo}:`, error);
@@ -80,7 +78,7 @@ export const deleteDocs = async (req, res) => {
     try {
         const docs = await prisma.publicDocument.findUnique({ where: {id: DocsID} });
         if (!docs) {
-            return res.staus(404).json({error: "Documento não encontrado ou ja deletado"})
+            return res.status(404).json({error: "Documento não encontrado ou ja deletado"})
         }
 
         apagarArquivoFisico(docs.fileUrl);

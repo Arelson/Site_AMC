@@ -1,96 +1,102 @@
 import bcrypt from 'bcrypt';
 import prisma from '../database/prisma.js';
-import jwt from 'jsonwebtoken';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { signToken } from '../utils/jwt.js';
+import {
+  DUMMY_HASH,
+  PASSWORD_MAX_LENGTH,
+  hashPassword,
+  isStrongPassword,
+  isValidEmail,
+  isSafeUrl,
+  normalizeEmail,
+} from '../utils/validators.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const WEAK_PASSWORD_MSG =
+  'A senha deve ter no mínimo 8 caracteres, incluindo letras, números e símbolos.';
+
+const apagarAvatar = (urlRelativa) => {
+  if (!urlRelativa || !urlRelativa.startsWith('/uploads/')) return;
+  try {
+    const alvo = path.resolve(__dirname, '..', '..', '..', urlRelativa.replace(/^\//, ''));
+    if (fs.existsSync(alvo)) fs.unlinkSync(alvo);
+  } catch (error) {
+    console.error('Erro ao remover avatar antigo:', error.message);
+  }
+};
+
 export const register = async (req, res) => {
   try {
-    const { name, email, password, inviteCode } = req.body;
+    const { name, email, password, inviteCode } = req.body ?? {};
 
-    // Validações iniciais
-    if (!name || !email || !password || !inviteCode) {
+    if (![name, email, password, inviteCode].every((v) => typeof v === 'string' && v.trim())) {
       return res.status(400).json({
         error: 'Nome, e-mail, senha e código de convite são obrigatórios.',
       });
     }
 
-    const emailNormalizado = email.trim().toLowerCase();
+    const emailNormalizado = normalizeEmail(email);
+    const nomeLimpo = name.trim();
 
-    const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
-    if (!passwordRegex.test(password)) {
-      return res.status(400).json({
-        error: 'A senha deve ter no mínimo 8 caracteres, incluindo letras, números e símbolos.',
-      });
+    if (nomeLimpo.length > 120) {
+      return res.status(400).json({ error: 'Nome muito longo.' });
+    }
+    if (!isValidEmail(emailNormalizado)) {
+      return res.status(400).json({ error: 'E-mail inválido.' });
+    }
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({ error: WEAK_PASSWORD_MSG });
     }
 
-    // Verificar se o usuário já existe
-    const existingUser = await prisma.user.findUnique({
-      where: { email: emailNormalizado },
-    });
+    const existingUser = await prisma.user.findUnique({ where: { email: emailNormalizado } });
     if (existingUser) {
       return res.status(400).json({ error: 'Este email já está em uso.' });
     }
 
-    // Validar o código de convite no Banco de Dados
     const validCode = await prisma.inviteCode.findUnique({
       where: { code: inviteCode.trim() },
     });
     if (!validCode || validCode.isUsed) {
-      return res.status(400).json({
-        error: 'Código de convite inválido ou já utilizado.',
-      });
+      return res.status(400).json({ error: 'Código de convite inválido ou já utilizado.' });
     }
 
-    const role = validCode.role;
-    const hashedPassword = await bcrypt.hash(password, 10);
+    // Qualquer valor diferente de ADMIN vira MEMBER (nunca confia em texto livre)
+    const role = validCode.role === 'ADMIN' ? 'ADMIN' : 'MEMBER';
+    const hashedPassword = await hashPassword(password);
 
-    // Transação única: salva User, vincula/cria Member (só se for MEMBER) e queima o convite
     const newUser = await prisma.$transaction(async (tx) => {
+      // "Queima" o convite de forma atômica: se duas requisições disputarem
+      // o mesmo código, só uma consegue (count === 1).
+      const queimado = await tx.inviteCode.updateMany({
+        where: { id: validCode.id, isUsed: false },
+        data: { isUsed: true },
+      });
+      if (queimado.count !== 1) {
+        throw new Error('INVITE_USED');
+      }
+
       const user = await tx.user.create({
-        data: {
-          name: name.trim(),
-          email: emailNormalizado,
-          password: hashedPassword,
-          role,
-        },
+        data: { name: nomeLimpo, email: emailNormalizado, password: hashedPassword, role },
       });
 
-      // ADMIN não entra aqui, logo nunca ganha perfil em Member
       if (role === 'MEMBER') {
         const perfilExistente = await tx.member.findFirst({
-          where: {
-            email: { equals: emailNormalizado, mode: 'insensitive' },
-            userId: null,
-          },
+          where: { email: { equals: emailNormalizado, mode: 'insensitive' }, userId: null },
         });
 
         if (perfilExistente) {
-          // Reaproveita o perfil já criado pelo Admin sem duplicar
-          await tx.member.update({
-            where: { id: perfilExistente.id },
-            data: { userId: user.id },
-          });
+          await tx.member.update({ where: { id: perfilExistente.id }, data: { userId: user.id } });
         } else {
-          // Cria um perfil novo caso não exista
           await tx.member.create({
-            data: {
-              name: name.trim(),
-              email: emailNormalizado,
-              userId: user.id,
-            },
+            data: { name: nomeLimpo, email: emailNormalizado, userId: user.id },
           });
         }
       }
-
-      await tx.inviteCode.update({
-        where: { id: validCode.id },
-        data: { isUsed: true },
-      });
 
       return user;
     });
@@ -102,281 +108,248 @@ export const register = async (req, res) => {
       role: newUser.role,
     });
   } catch (error) {
-    console.error(error);
+    if (error.message === 'INVITE_USED') {
+      return res.status(400).json({ error: 'Código de convite inválido ou já utilizado.' });
+    }
+    if (error.code === 'P2002') {
+      return res.status(400).json({ error: 'Este email já está em uso.' });
+    }
+    console.error('Erro no cadastro:', error);
     return res.status(500).json({ error: 'Erro interno do servidor.' });
   }
 };
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
-    //Busca o usuário pelo email
-    const user = await prisma.user.findUnique({
-      where: { email }
-    })
-    if (!user) {
-      return res.status(401).json({ error: 'E-mail ou senha incorretos' });
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+      return res.status(400).json({ error: 'E-mail e senha são obrigatórios.' });
+    }
+    if (password.length > PASSWORD_MAX_LENGTH * 2) {
+      return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
     }
 
-    //Comparar a senha enviada com a senha criptografada no banco
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      return res.status(401).json({ error: 'E-mail ou senha incorretos.'});
-    }
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: normalizeEmail(email), mode: 'insensitive' } },
+    });
 
-    //Gerar token JWT
-    const token = jwt.sign(
-      { id: user.id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '1d' }
-    )
+    // Sempre executa um bcrypt.compare (mesmo sem usuário) para que o tempo de
+    // resposta não revele se o e-mail existe.
+    const isPasswordValid = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
+
+    if (!user || !isPasswordValid) {
+      return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+    }
 
     return res.status(200).json({
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
-    })
+      token: signToken(user),
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    });
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: 'Erro interno do servidor.' })
+    console.error('Erro no login:', error);
+    return res.status(500).json({ error: 'Erro interno do servidor.' });
   }
-}
+};
+
 export const getMe = async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
-      select:{
-        id: true,
-        email: true,
-        role: true,
-        createdAt: true,
-        name: true,
-      }
-    })
+      select: { id: true, email: true, role: true, createdAt: true, name: true },
+    });
     if (!user) {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     return res.status(200).json(user);
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: 'Erro interno do servidor' });    
+    console.error('Erro ao buscar usuário:', error);
+    return res.status(500).json({ error: 'Erro interno do servidor' });
   }
-}
+};
+
+const textoOpcional = (valor, max) => {
+  if (valor === undefined) return undefined;
+  if (valor === null || valor === '') return null;
+  return String(valor).trim().slice(0, max);
+};
 
 export const updateProfile = async (req, res) => {
   try {
-    // req.userId vem do seu middleware de JWT
-    const { name, cargo, cadeiraOcupacao, linkLattes, bio, patronoId, linkORCID } = req.body;
+    const { name, cargo, cadeiraOcupacao, linkLattes, bio, patronoId, linkORCID } = req.body ?? {};
 
-    let patronoIdFinal = undefined;
+    if (!isSafeUrl(linkLattes) || !isSafeUrl(linkORCID)) {
+      return res.status(400).json({ error: 'Os links Lattes/ORCID devem começar com http:// ou https://.' });
+    }
+
+    const membroAtual = await prisma.member.findUnique({ where: { userId: req.userId } });
+
+    let patronoIdFinal;
     if (patronoId !== undefined) {
       if (patronoId === '' || patronoId === null) {
         patronoIdFinal = null;
       } else {
         const idConvertido = Number(patronoId);
-        if (Number.isNaN(idConvertido) || idConvertido === membroAtual.id) {
+        if (Number.isNaN(idConvertido) || (membroAtual && idConvertido === membroAtual.id)) {
           return res.status(400).json({ error: 'Patrono selecionado é inválido.' });
         }
         patronoIdFinal = idConvertido;
       }
     }
 
-    // Usamos upsert: Atualiza se existir, Cria se der algum erro no passado e não existir
+    const dados = {
+      name: name ? String(name).trim().slice(0, 120) : undefined,
+      cargo: textoOpcional(cargo, 120),
+      cadeiraOcupacao: textoOpcional(cadeiraOcupacao, 120),
+      linkLattes: textoOpcional(linkLattes, 300),
+      linkORCID: textoOpcional(linkORCID, 300),
+      bio: textoOpcional(bio, 5000),
+      patronoId: patronoIdFinal,
+    };
+
     const updatedMember = await prisma.member.upsert({
       where: { userId: req.userId },
-      update: {
-        name,
-        cargo,
-        cadeiraOcupacao,
-        linkLattes,
-        linkORCID,
-        bio,
-        patronoIdFinal
-      },
-      create: {
-        userId: req.userId,
-        name: name || "Membro",
-        cargo,
-        cadeiraOcupacao,
-        linkLattes,
-        linkORCID,
-        bio,
-        patronoIdFinal
-      },
+      update: dados,
+      create: { ...dados, userId: req.userId, name: dados.name || 'Membro' },
     });
 
     return res.status(200).json({
-      message: "Perfil atualizado com sucesso!",
+      message: 'Perfil atualizado com sucesso!',
       member: updatedMember,
     });
   } catch (error) {
-    console.error(error);
-    return res
-      .status(500)
-      .json({ error: "Erro interno ao atualizar o perfil." });
+    console.error('Erro ao atualizar perfil:', error);
+    return res.status(500).json({ error: 'Erro interno ao atualizar o perfil.' });
   }
 };
 
 export const getProfile = async (req, res) => {
   try {
-    const member = await prisma.member.findUnique({
-      where: { userId: req.userId },
-    });
+    const member = await prisma.member.findUnique({ where: { userId: req.userId } });
 
     if (!member) {
-      return res
-        .status(404)
-        .json({ error: "Perfil de membro não encontrado." });
+      return res.status(404).json({ error: 'Perfil de membro não encontrado.' });
     }
 
     return res.status(200).json(member);
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: "Erro interno ao buscar o perfil." });
+    console.error('Erro ao buscar perfil:', error);
+    return res.status(500).json({ error: 'Erro interno ao buscar o perfil.' });
   }
 };
 
 export const getAllMembers = async (req, res) => {
   try {
     const membros = await prisma.member.findMany({
-      orderBy: {
-        name: "asc", // Traz os membros em ordem alfabética
-      },
-      include: {
-        user: {
-          select: { avatarUrl: true },
-        },
-      },
+      orderBy: { name: 'asc' },
+      include: { user: { select: { avatarUrl: true } } },
     });
     return res.status(200).json(membros);
   } catch (error) {
-    console.error("Erro ao buscar equipe:", error);
-    return res.status(500).json({ error: "Erro interno ao buscar membros." });
+    console.error('Erro ao buscar equipe:', error);
+    return res.status(500).json({ error: 'Erro interno ao buscar membros.' });
   }
 };
 
-// Busca UM membro específico pelo ID
+// Busca UM membro específico pelo ID (rota pública)
 export const getMemberById = async (req, res) => {
   try {
-    const { id } = req.params; // Pega o ID que vem na URL
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: 'ID inválido.' });
+    }
 
     const membro = await prisma.member.findUnique({
-      where: { 
-        id: Number(id)// Certifique-se de converter para número, caso seu ID seja Int
-      },
+      where: { id },
       include: {
         user: {
-          include: {
-            posts: {
-              orderBy:{createdAt: 'desc'}
-            }
-          }
-        }
-      }
+          // NUNCA incluir o usuário inteiro: ele contém o hash da senha.
+          select: {
+            avatarUrl: true,
+            posts: { where: { status: 'PUBLICADO' }, orderBy: { createdAt: 'desc' } },
+          },
+        },
+      },
     });
 
     if (!membro) {
-      return res.status(404).json({ error: "Membro não encontrado." });
+      return res.status(404).json({ error: 'Membro não encontrado.' });
     }
 
     return res.status(200).json(membro);
   } catch (error) {
-    console.error("Erro ao buscar perfil do membro:", error);
-    return res.status(500).json({ error: "Erro interno ao buscar perfil." });
+    console.error('Erro ao buscar perfil do membro:', error);
+    return res.status(500).json({ error: 'Erro interno ao buscar perfil.' });
   }
 };
 
 export const updateAccount = async (req, res) => {
   try {
-    const userId = req.userId; // Vem do token JWT
-    const { name, email, password } = req.body; // Texto
+    const userId = req.userId;
+    const { name, email, password } = req.body ?? {};
 
-    // 1. Busca os dados atuais
-    const userAtual = await prisma.user.findUnique({
-      where: { id: userId }
-    });
-
+    const userAtual = await prisma.user.findUnique({ where: { id: userId } });
     if (!userAtual) {
       return res.status(404).json({ error: 'Usuário não encontrado.' });
     }
 
     const dataToUpdate = {};
 
-    // 2. Textos (Nome, Email, Senha) - Mesma lógica de antes
-    if (name && name.trim() !== '') dataToUpdate.name = name.trim();
-
-    if (email && email.trim() !== '' && email !== userAtual.email) {
-      const emailEmUso = await prisma.user.findUnique({ where: { email: email.trim() } });
-      if (emailEmUso) return res.status(400).json({ error: 'Este e-mail já está sendo usado.' });
-      dataToUpdate.email = email.trim();
+    if (typeof name === 'string' && name.trim()) {
+      dataToUpdate.name = name.trim().slice(0, 120);
     }
 
-    if (password && password.trim() !== '') {
-      const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
-      if (!passwordRegex.test(password)) {
-        return res.status(400).json({ error: 'Senha muito fraca.' });
+    if (typeof email === 'string' && email.trim()) {
+      const novoEmail = normalizeEmail(email);
+      if (novoEmail !== userAtual.email) {
+        if (!isValidEmail(novoEmail)) {
+          return res.status(400).json({ error: 'E-mail inválido.' });
+        }
+        const emailEmUso = await prisma.user.findUnique({ where: { email: novoEmail } });
+        if (emailEmUso) return res.status(400).json({ error: 'Este e-mail já está sendo usado.' });
+        dataToUpdate.email = novoEmail;
       }
-      dataToUpdate.password = await bcrypt.hash(password, 10);
     }
 
-    // 3. FOTO DE PERFIL (Se o usuário anexou um arquivo novo)
-    let deletarFotoVelha = false;
-    
+    if (typeof password === 'string' && password.trim()) {
+      if (!isStrongPassword(password)) {
+        return res.status(400).json({ error: WEAK_PASSWORD_MSG });
+      }
+      dataToUpdate.password = await hashPassword(password);
+    }
+
     if (req.file) {
-      // Pega o caminho do Multer
       dataToUpdate.avatarUrl = `/uploads/images/avatars/${req.file.filename}`;
-      deletarFotoVelha = true;
     }
 
-    // Se não mandou nada, retorna erro
     if (Object.keys(dataToUpdate).length === 0) {
       return res.status(400).json({ error: 'Nenhum dado novo foi enviado.' });
     }
 
-    // 4. ATUALIZA O BANCO
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: dataToUpdate,
-      select: { id: true, name: true, email: true, role: true, avatarUrl: true }
+      select: { id: true, name: true, email: true, role: true, avatarUrl: true },
     });
 
-    // 5. FAXINA FÍSICA: Se anexou foto nova, deleta a antiga
-    if (deletarFotoVelha && userAtual.avatarUrl) {
-      const urlLimpa = userAtual.avatarUrl.replace(/^\//, ''); 
-      const pathAntigo = path.resolve(__dirname, '..', '..', '..', urlLimpa);
-      
-      if (fs.existsSync(pathAntigo)) {
-        fs.unlinkSync(pathAntigo);
-        console.log('🗑️ Avatar antigo deletado!');
-      }
-    }
+    if (req.file) apagarAvatar(userAtual.avatarUrl);
 
-    // Bônus cascata para a tabela Membro (Nome/Email)
     if (dataToUpdate.name || dataToUpdate.email) {
-      const membro = await prisma.member.findUnique({ where: { userId: userId } });
+      const membro = await prisma.member.findUnique({ where: { userId } });
       if (membro) {
         await prisma.member.update({
-          where: { userId: userId },
+          where: { userId },
           data: {
             name: dataToUpdate.name || membro.name,
-            email: dataToUpdate.email || membro.email
-          }
+            email: dataToUpdate.email || membro.email,
+          },
         });
       }
     }
 
-    return res.status(200).json({
-      message: 'Conta atualizada com sucesso!',
-      user: updatedUser
-    });
-
+    return res.status(200).json({ message: 'Conta atualizada com sucesso!', user: updatedUser });
   } catch (error) {
-    console.error("Erro ao atualizar a conta:", error);
+    console.error('Erro ao atualizar a conta:', error);
     return res.status(500).json({ error: 'Erro interno ao atualizar os dados.' });
   }
 };

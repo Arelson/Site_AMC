@@ -21,7 +21,6 @@ const apagarArquivoFisico = (caminhoRelativo) => {
 
     if (fs.existsSync(caminhoAbsoluto)) {
       fs.unlinkSync(caminhoAbsoluto);
-      console.log(`🗑️ Arquivo apagado do servidor: ${caminhoAbsoluto}`);
     }
   } catch (error) {
     console.error(`Erro ao tentar apagar o arquivo ${caminhoRelativo}:`, error);
@@ -289,6 +288,13 @@ export const getNewsById = async (req, res) => {
     });
 
     if (!noticia) {
+      return res
+        .status(404)
+        .json({ error: "A notícia solicitada não foi encontrada." });
+    }
+
+    // Notícias em rascunho/ocultas só são visíveis para administradores
+    if (noticia.status !== "PUBLICADO" && req.userRole !== "ADMIN") {
       return res
         .status(404)
         .json({ error: "A notícia solicitada não foi encontrada." });

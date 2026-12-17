@@ -1,12 +1,13 @@
 import express from "express";
 import { getAllUsers, getUserById } from "../controllers/userController.js";
-import { verifyToken } from "../middlewares/authmiddleware.js";
+import { verifyToken, isAdmin } from "../middlewares/authmiddleware.js";
 
 const router = express.Router();
 
-router.use(verifyToken); // Aplica o middleware de verificação de token a todas as rotas
+router.use(verifyToken);
 
-router.get('/', getAllUsers);
-router.get('/me/:id', verifyToken, getUserById);
+// Lista de usuários (com e-mails): somente administradores
+router.get('/', isAdmin, getAllUsers);
+router.get('/me/:id', getUserById);
 
 export default router;

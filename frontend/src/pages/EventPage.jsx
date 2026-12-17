@@ -5,7 +5,8 @@ import { Calendar, Clock, MapPin, Users } from 'lucide-react';
 import Header from '../components/layouts/Header.jsx';
 import Footer from '../components/layouts/Footer.jsx';
 import 'katex/dist/katex.min.css';
-import './NoticiaPage.css'; 
+import './NoticiaPage.css';
+import { sanitizeHtml } from '../components/utils/sanitizeHtml'; 
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -183,7 +184,7 @@ export default function EventoPage() {
         <div 
           ref={conteudoRef}
           className="noticia-conteudo-html"
-          dangerouslySetInnerHTML={{ __html: evento.description || '<p>Sem descrição fornecida.</p>' }} 
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(evento.description || '<p>Sem descrição fornecida.</p>') }} 
         />
 
         {/* Call to Action (Botão de Inscrição) */}

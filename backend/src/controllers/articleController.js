@@ -1,6 +1,7 @@
 import prisma from "../database/prisma.js";
 import { fromPath } from "pdf2pic";
 import { logAction } from "../utils/logger.js";
+import { canManage } from "../middlewares/authmiddleware.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -51,12 +52,9 @@ export const criarArtigo = async (req, res) => {
     let coverUrlDb = null;
 
     try {
-      console.log("Extraindo a capa do pdf");
       const resultado = await conversor(paginaParaExtrair);
 
-      // CORREÇÃO 1: Caminho URL limpo para o React conseguir ler!
       coverUrlDb = `/uploads/imagens/${resultado.name}`;
-      console.log("Capa extraida:", coverUrlDb);
     } catch (e) {
       console.error("erro ao extrair a imagem", e);
       coverUrlDb = null;
@@ -174,7 +172,14 @@ export const updateArticle = async (req, res) => {
     });
 
     if (!artigoAntigo) {
+      if (req.file) fs.unlink(req.file.path, () => {});
       return res.status(404).json({ error: "Artigo não encontrado." });
+    }
+
+    // Somente o autor do artigo ou um administrador pode editar
+    if (!canManage(req, artigoAntigo.authorId)) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      return res.status(403).json({ error: "Você não tem permissão para editar este artigo." });
     }
 
     // Variáveis que vão para o banco (por padrão, mantêm as antigas)
@@ -208,10 +213,8 @@ export const updateArticle = async (req, res) => {
       const conversor = fromPath(caminhoFisicoPdf, opcoesConversao);
 
       try {
-        console.log('Extraindo a nova capa do PDF...');
         const resultado = await conversor(1);
         coverUrlFinal = `/uploads/imagens/${resultado.name}`;
-        console.log('Nova capa gerada:', coverUrlFinal);
       } catch (e) {
         console.error("Erro ao extrair a nova imagem de capa", e);
       }
@@ -242,7 +245,6 @@ export const updateArticle = async (req, res) => {
         
         if (fs.existsSync(pathAntigoPdf)) {
           fs.unlinkSync(pathAntigoPdf);
-          console.log("🗑️ PDF antigo deletado do servidor.");
         }
       }
 
@@ -252,7 +254,6 @@ export const updateArticle = async (req, res) => {
         
         if (fs.existsSync(pathAntigoImg)) {
           fs.unlinkSync(pathAntigoImg);
-          console.log("🗑️ Imagem de capa antiga deletada do servidor.");
         }
       }
     }
@@ -284,15 +285,21 @@ export const deleteArticle = async (req, res) => {
       where: { id: Number(id) },
     });
 
+    if (!artigoUrl) {
+      return res.status(404).json({ error: "Artigo não encontrado." });
+    }
+
+    // Somente o autor do artigo ou um administrador pode excluir
+    if (!canManage(req, artigoUrl.authorId)) {
+      return res.status(403).json({ error: "Você não tem permissão para excluir este artigo." });
+    }
+
     if (artigoUrl.pdfUrl) {
       const urlLimpa = artigoUrl.pdfUrl.replace(/^\//, "");
-      // CORREÇÃO 3 (Mesmo ajuste do path):
       const pathF = path.resolve(__dirname, "..", "..", '..', urlLimpa);
-      console.log(pathF);
 
       if (fs.existsSync(pathF)) {
         fs.unlinkSync(pathF);
-        console.log("🗑️ PDF antigo deletado do servidor.");
       }
     }
 
@@ -302,7 +309,6 @@ export const deleteArticle = async (req, res) => {
 
       if (fs.existsSync(pathAntigoImg)) {
         fs.unlinkSync(pathAntigoImg);
-        console.log("🗑️ Imagem de capa antiga deletada do servidor.");
       }
     }
 

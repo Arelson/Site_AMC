@@ -10,18 +10,23 @@ export const getAllUsers = async (req, res) => {
         createdAt: true
       }
     })
-    return res.status(200).json(users); 
+    return res.status(200).json(users);
   } catch (error) {
-    console.error(error);
+    console.error('Erro ao listar usuários:', error);
     return res.status(500).json({ error: 'Erro ao buscar a lista de usuários' });
   }
 }
 
 export const getUserById = async (req, res) => {
-  const { id } = req.params
+  const id = Number(req.params.id);
+  // Cada usuário só consulta o próprio registro (admin pode consultar qualquer um)
+  if (!Number.isInteger(id) || (req.userRole !== 'ADMIN' && id !== req.userId)) {
+    return res.status(403).json({ error: 'Acesso negado.' });
+  }
+
   try {
     const user = await prisma.user.findUnique({
-      where: {id:Number(id)},
+      where: { id },
       select: {
         avatarUrl: true,
       }
@@ -29,7 +34,7 @@ export const getUserById = async (req, res) => {
 
     return res.status(200).json(user);
   } catch (error) {
-    console.error(error);
+    console.error('Erro ao buscar usuário:', error);
     return res
       .status(500)
       .json({ error: "Erro ao buscar a foto do Usuario" });
