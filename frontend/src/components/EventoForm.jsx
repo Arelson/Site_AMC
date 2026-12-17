@@ -50,7 +50,6 @@ export default function EventoForms() {
       
     } catch (error) {
       alert('Erro ao processar inscrição. Tente novamente.');
-      console.log(error);
     } finally {
       setEnviando(false);
     }

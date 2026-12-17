@@ -33,13 +33,19 @@ async function main() {
   if (!adminExists) {
     console.log('🛠️ Nenhum admin encontrado. Criando admin padrão...');
 
-    const hashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
+    const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD || '';
+    if (!adminEmail || !/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_]).{10,72}$/.test(adminPassword)) {
+      throw new Error('Defina ADMIN_EMAIL e uma ADMIN_PASSWORD forte (10+ caracteres com letras, numeros e simbolos) no .env');
+    }
+
+    const hashedPassword = await bcrypt.hash(adminPassword, 12);
 
     // 3. Cria o admin no banco
     await prisma.user.create({
       data: {
         name: 'Administrador',
-        email: process.env.ADMIN_EMAIL,
+        email: adminEmail,
         password: hashedPassword,
         role: 'ADMIN', 
       },

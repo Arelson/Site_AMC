@@ -1,5 +1,7 @@
 import prisma from "../database/prisma.js";
 import { logAction } from "../utils/logger.js";
+import { encrypt, decrypt } from "../utils/crypto.js";
+import { formatCpf, isValidCpf, isValidEmail, normalizeEmail } from "../utils/validators.js";
 
 // CREATE - Criar um novo evento
 export const createEvent = async (req, res) => {
@@ -23,12 +25,16 @@ export const createEvent = async (req, res) => {
       },
     });
 
+    const dataEventoBr = new Date(newEvent.date).toLocaleDateString('pt-BR');
     await logAction(
       req.userId,
       'CREATE',
       'Event',
       newEvent.id,
-      {title: 'Novo evento publicado'}
+      {
+        title: newEvent.title,
+        message: `Evento "${newEvent.title}" criado para ${dataEventoBr} (${newEvent.location}).`,
+      }
     )
 
     // 4. Devolvemos o evento recém-criado com status 201 (Created)
@@ -100,7 +106,10 @@ export const updateEvent = async (req, res) => {
       'UPDATE',
       'Event',
       updatedEvent.id,
-      {title: 'Evento atualizado'}
+      {
+        title: updatedEvent.title,
+        message: `Informações do evento "${updatedEvent.title}" atualizadas.`,
+      }
     )
 
     return res.status(200).json(updatedEvent);
@@ -119,16 +128,19 @@ export const deleteEvent = async (req, res) => {
   try {
     const { id } = req.params;
 
-    await prisma.events.delete({
-      where: { id },
+    const deletedEvent = await prisma.events.delete({
+      where: { id: Number(id) },
     });
 
     await logAction(
       req.userId,
       'DELETE',
       'Event',
-      null,
-      {title: 'Evento deletado'}
+      deletedEvent.id,
+      {
+        title: deletedEvent.title,
+        message: `Evento "${deletedEvent.title}" excluído.`,
+      }
     )
 
     return res.status(200).json({ message: 'Evento deletado com sucesso.' });
@@ -143,48 +155,108 @@ export const deleteEvent = async (req, res) => {
 
 export const registerForEvent = async (req, res) =>{
   try{
-    const {id} = req.params; //pega o id dos eventos na URL
-    const {nome, cpf, matricula, email, telefone} = req.body;
+    const eventId = Number(req.params.id);
+    const { nome, cpf, matricula, email, telefone } = req.body ?? {};
 
-    // Salvando no banco de dados
+    if (!Number.isInteger(eventId)) {
+      return res.status(400).json({ error: "Evento inválido." });
+    }
+    if (typeof nome !== 'string' || !nome.trim() || nome.length > 150) {
+      return res.status(400).json({ error: "Informe um nome válido." });
+    }
+    if (!isValidCpf(cpf)) {
+      return res.status(400).json({ error: "CPF inválido." });
+    }
+    const emailNormalizado = normalizeEmail(email);
+    if (!isValidEmail(emailNormalizado)) {
+      return res.status(400).json({ error: "E-mail inválido." });
+    }
+
+    const evento = await prisma.events.findUnique({ where: { id: eventId } });
+    if (!evento) {
+      return res.status(404).json({ error: "Evento não encontrado." });
+    }
+
+    // CPF fica criptografado (não dá para consultar direto no banco),
+    // então a checagem de duplicidade compara os valores já descriptografados.
+    const cpfDigitos = String(cpf).replace(/\D/g, '');
+    const existentes = await prisma.eventRegistration.findMany({
+      where: { eventId },
+      select: { cpf: true },
+    });
+    if (existentes.some((i) => String(decrypt(i.cpf)).replace(/\D/g, '') === cpfDigitos)) {
+      return res.status(409).json({ error: "Este CPF já está inscrito neste evento." });
+    }
+
     const novaInscricao = await prisma.eventRegistration.create({
       data: {
-        nome, cpf, matricula, email, telefone, eventId: Number(id)
+        eventId,
+        nome: nome.trim(),
+        cpf: encrypt(cpfDigitos),
+        email: encrypt(emailNormalizado),
+        matricula: matricula ? encrypt(String(matricula).trim().slice(0, 50)) : '',
+        telefone: telefone ? encrypt(String(telefone).trim().slice(0, 30)) : null,
       }
     });
 
-    res.status(201).json({message: "Inscrção realizada com sucesso!", inscricao: novaInscricao });
+    // Não devolve os dados pessoais na resposta
+    res.status(201).json({ message: "Inscrição realizada com sucesso!", inscricao: { id: novaInscricao.id } });
   } catch(error){
-    console.error(error);
-    res.status(500).json({error: "Erro ao realaizar inscrição"});
+    console.error('Erro ao realizar inscrição:', error);
+    res.status(500).json({error: "Erro ao realizar inscrição"});
   }
+};
+
+// Evita "CSV injection" (células que começam com = + - @ viram fórmulas no Excel)
+const csvCell = (value) => {
+  let texto = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
+  return `"${texto.replace(/"/g, '""')}"`;
 };
 
 export const exportRegistrations = async (req, res) =>{
   try{
-    const {id} = req.params;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: "Evento inválido." });
+    }
 
-    // Buscando as inscrções do evento
-    const inscricoes = await prisma.eventRegistration.findMany({
-      where: {eventId: Number(id)},
-      orderBy: {createdAt: 'asc'}
-    })
+    const [evento, inscricoes] = await Promise.all([
+      prisma.events.findUnique({ where: { id }, select: { title: true } }),
+      prisma.eventRegistration.findMany({
+        where: { eventId: id },
+        orderBy: { createdAt: 'asc' }
+      }),
+    ]);
 
-    let csv = "Nome;CPF;Matricula;Email;Telefone;Data de inscricao\n";
-
+    const linhas = [['Nome', 'CPF', 'Matricula', 'Email', 'Telefone', 'Data de inscricao']];
     inscricoes.forEach(i => {
-      const dataFormat = new Date(i.createdAt).toLocaleString('pt-BR');
-      csv += `${i.nome};${i.cpf};${i.matricula || '-'};${i.email};${i.telefone};${dataFormat}\n`;
+      linhas.push([
+        i.nome,
+        formatCpf(decrypt(i.cpf)),
+        decrypt(i.matricula) || '-',
+        decrypt(i.email),
+        decrypt(i.telefone) || '-',
+        new Date(i.createdAt).toLocaleString('pt-BR'),
+      ]);
     });
 
-    //Avisando o navg que é um aqv de download
+    // BOM para o Excel abrir acentos corretamente
+    const csv = '\uFEFF' + linhas.map(l => l.map(csvCell).join(';')).join('\n') + '\n';
+
+    // Exportar dados pessoais (LGPD) fica registrado no histórico de ações
+    const nomeEvento = evento?.title || `Evento #${id}`;
+    await logAction(req.userId, 'EXPORT', 'EventRegistration', id, {
+      title: nomeEvento,
+      message: `Lista com ${inscricoes.length} inscrito(s) do evento "${nomeEvento}" exportada em CSV.`,
+    });
+
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="inscritos_evento_${id}.csv"`);
-
-    //Envio
+    res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(csv);
   } catch(error){
-    console.error(error);
-    res.status(500).json({error: "Erro ao exporta o documento."});
+    console.error('Erro ao exportar inscritos:', error);
+    res.status(500).json({error: "Erro ao exportar o documento."});
   }
 };

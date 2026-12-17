@@ -50,6 +50,30 @@ export default function GestaoEventos() {
     }
   };
 
+  // Baixa o CSV enviando o token (window.open não envia o cabeçalho Authorization)
+  const handleExportar = async (id) => {
+    try {
+      const response = await fetch(`${apiURL}/api/events/${id}/export`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (!response.ok) {
+        alert('Não foi possível exportar a lista de inscritos.');
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `inscritos_evento_${id}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Erro ao exportar inscritos:', error);
+    }
+  };
+
   // Renderização condicional das telas internas do Painel
   if (telaAtual === 'criar') {
     return <CriarEvento voltarParaLista={() => setTelaAtual('listar')} />;
@@ -122,7 +146,7 @@ export default function GestaoEventos() {
                   <button 
                     className="btn-acao-download" 
                     title="Baixar Lista de Inscritos (Excel)"
-                    onClick={() => window.open(`${apiURL}/api/events/${item.id}/export`, '_blank')}
+                    onClick={() => handleExportar(item.id)}
                     style={{ color: '#10b981', background: 'none', border: 'none', cursor: 'pointer' }}
                   >
                     <DownloadIcon size={18}/>

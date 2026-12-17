@@ -1,20 +1,29 @@
 import crypto from 'crypto';
-import bcrypt from 'bcrypt';
 import prisma from '../database/prisma.js';
 import path from 'path';
 import { fileURLToPath } from "url";
 import { logAction } from '../utils/logger.js';
 import fs from "fs";
-import jwt from 'jsonwebtoken';
+import {
+  hashPassword,
+  isStrongPassword,
+  isValidEmail,
+  isSafeUrl,
+  normalizeEmail,
+} from '../utils/validators.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const generateInviteCode = async (req, res) => {
   try {
-    const { role } = req.body;
-    const randomCode = crypto.randomBytes(4).toString('hex').toUpperCase();
-    console.log('randomCode', randomCode);
+    const role = req.body?.role ?? 'MEMBER';
+    if (!['MEMBER', 'ADMIN'].includes(role)) {
+      return res.status(400).json({ error: 'Papel inválido. Use MEMBER ou ADMIN.' });
+    }
+
+    // 8 bytes aleatórios criptograficamente seguros (64 bits de entropia)
+    const randomCode = crypto.randomBytes(8).toString('hex').toUpperCase();
 
     const newInvite = await prisma.inviteCode.create({
       data: {
@@ -24,17 +33,22 @@ export const generateInviteCode = async (req, res) => {
       }
     })
 
+    const papelLabel = role === 'ADMIN' ? 'Administrador' : 'Membro';
     await logAction(
       req.userId,
       'CREATE',
       'InviteCode',
       newInvite.id,
-      {title: 'Novo convite criado'}
+      {
+        title: `Convite para ${papelLabel}`,
+        message: `Código de convite gerado com perfil de ${papelLabel}.`,
+      }
     )
 
 
     return res.status(201).json(newInvite);
   } catch (error) {
+    console.error('Erro ao gerar convite:', error);
     return res.status(500).json({ error: 'Erro ao gerar código de convite.'});
   }
 }
@@ -55,16 +69,20 @@ export const getInvites = async (req, res) => {
 
 export const deleteInvite = async (req, res) => {
   try {
-    await prisma.inviteCode.delete({
+    const conviteRemovido = await prisma.inviteCode.delete({
       where: { id: Number(req.params.id) }
     });
 
+    const papelLabel = conviteRemovido.role === 'ADMIN' ? 'Administrador' : 'Membro';
     await logAction(
       req.userId,
       'DELETE',
       'InviteCode',
-      null,
-      {title: 'Convite deletado'}
+      conviteRemovido.id,
+      {
+        title: `Convite #${conviteRemovido.id}`,
+        message: `Código de convite (${papelLabel}) excluído.`,
+      }
     )
 
     return res.status(200).json({ message: 'Código excluído com sucesso!' })
@@ -77,7 +95,7 @@ export const deleteInvite = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     const userId = req.userId; // Vem do token JWT
-    const { name, email, password } = req.body; // Texto
+    const { name, email, password } = req.body ?? {}; // Texto
 
     // 1. Busca os dados atuais
     const userAtual = await prisma.user.findUnique({
@@ -90,26 +108,27 @@ export const updateUser = async (req, res) => {
 
     const dataToUpdate = {};
 
-    // 2. Textos (Nome, Email, Senha) - Mesma lógica de antes
-    if (name && name.trim() !== "") dataToUpdate.name = name.trim();
+    // 2. Textos (Nome, Email, Senha)
+    if (typeof name === 'string' && name.trim()) dataToUpdate.name = name.trim().slice(0, 120);
 
-    if (email && email.trim() !== "" && email !== userAtual.email) {
-      const emailEmUso = await prisma.user.findUnique({
-        where: { email: email.trim() },
-      });
-      if (emailEmUso)
-        return res
-          .status(400)
-          .json({ error: "Este e-mail já está sendo usado." });
-      dataToUpdate.email = email.trim();
+    if (typeof email === 'string' && email.trim()) {
+      const novoEmail = normalizeEmail(email);
+      if (novoEmail !== userAtual.email) {
+        if (!isValidEmail(novoEmail)) {
+          return res.status(400).json({ error: "E-mail inválido." });
+        }
+        const emailEmUso = await prisma.user.findUnique({ where: { email: novoEmail } });
+        if (emailEmUso)
+          return res.status(400).json({ error: "Este e-mail já está sendo usado." });
+        dataToUpdate.email = novoEmail;
+      }
     }
 
-    if (password && password.trim() !== "") {
-      const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
-      if (!passwordRegex.test(password)) {
-        return res.status(400).json({ error: "Senha muito fraca." });
+    if (typeof password === 'string' && password.trim()) {
+      if (!isStrongPassword(password)) {
+        return res.status(400).json({ error: "Senha muito fraca. Use 8+ caracteres com letras, números e símbolos." });
       }
-      dataToUpdate.password = await bcrypt.hash(password, 10);
+      dataToUpdate.password = await hashPassword(password);
     }
 
     // 3. FOTO DE PERFIL (Se o usuário anexou um arquivo novo)
@@ -146,7 +165,6 @@ export const updateUser = async (req, res) => {
 
       if (fs.existsSync(pathAntigo)) {
         fs.unlinkSync(pathAntigo);
-        console.log("🗑️ Avatar antigo deletado!");
       }
     }
 
@@ -210,6 +228,11 @@ export const updatePostStatusAdmin = async (req, res) => {
   }
 
   try {
+    const postAnterior = await prisma.post.findUnique({
+      where: { id: Number(id) },
+      select: { status: true, title: true }
+    });
+
     const postAtualizado = await prisma.post.update({
       where: { id: Number(id) },
       data: { status }
@@ -220,7 +243,12 @@ export const updatePostStatusAdmin = async (req, res) => {
       'UPDATE',
       'Post',
       postAtualizado.id,
-      {title: `Estatus atualizado para: ${status}`}
+      {
+        title: postAtualizado.title,
+        message: postAnterior
+          ? `Status da postagem "${postAtualizado.title}" alterado de ${postAnterior.status} para ${status}.`
+          : `Status da postagem "${postAtualizado.title}" alterado para ${status}.`,
+      }
     )
 
     return res.status(200).json({ 
@@ -238,7 +266,7 @@ export const deletePostAdmin = async (req, res) => {
   const { id } = req.params;
 
   try {
-    await prisma.post.delete({
+    const postExcluido = await prisma.post.delete({
       where: { id: Number(id) }
     });
 
@@ -246,8 +274,11 @@ export const deletePostAdmin = async (req, res) => {
       req.userId,
       'DELETE',
       'Post',
-      null,
-      {title: 'Post deletado'}
+      postExcluido.id,
+      {
+        title: postExcluido.title,
+        message: `Postagem "${postExcluido.title}" excluída pela administração.`,
+      }
     )
     
     return res.status(200).json({ message: 'Publicação excluída com sucesso!' });
@@ -263,6 +294,9 @@ export const criarMembroAdmin = async (req, res) => {
 
     if (!name) {
       return res.status(400).json({ error: "O nome do membro é obrigatório." });
+    }
+    if (!isSafeUrl(linkLattes) || !isSafeUrl(linkORCID)) {
+      return res.status(400).json({ error: "Os links Lattes/ORCID devem começar com http:// ou https://." });
     }
 
     // Se o Admin enviou uma foto, nós guardamos o caminho. Se não, fica null.
@@ -290,7 +324,10 @@ export const criarMembroAdmin = async (req, res) => {
       'CREATE',
       'Member',
       novoMembro.id,
-      {title: 'Membro criado'}
+      {
+        title: novoMembro.name,
+        message: `Membro "${novoMembro.name}" cadastrado${novoMembro.cargo ? ` como ${novoMembro.cargo}` : ''}.`,
+      }
     )
 
     return res.status(201).json(novoMembro);
@@ -316,6 +353,10 @@ export const atualizarMembroAdmin = async (req, res) => {
     } = req.body;
 
     const membroId = Number(id);
+
+    if (!isSafeUrl(linkLattes) || !isSafeUrl(linkORCID)) {
+      return res.status(400).json({ error: 'Os links Lattes/ORCID devem começar com http:// ou https://.' });
+    }
 
     const membroAntigo = await prisma.member.findUnique({
       where: { id: membroId },
@@ -371,16 +412,28 @@ export const atualizarMembroAdmin = async (req, res) => {
 
       if (fs.existsSync(pathAntigo)) {
         fs.unlinkSync(pathAntigo);
-        console.log('🗑️ Avatar antigo do membro deletado!');
       }
     }
+
+    const camposAlterados = [];
+    if (membroAtualizado.name !== membroAntigo.name) camposAlterados.push('nome');
+    if (membroAtualizado.cargo !== membroAntigo.cargo) camposAlterados.push('cargo');
+    if (membroAtualizado.cadeiraOcupacao !== membroAntigo.cadeiraOcupacao) camposAlterados.push('cadeira');
+    if (membroAtualizado.bio !== membroAntigo.bio) camposAlterados.push('biografia');
+    if (membroAtualizado.email !== membroAntigo.email) camposAlterados.push('e-mail');
+    if (membroAtualizado.patronoId !== membroAntigo.patronoId) camposAlterados.push('patrono');
+    if (membroAtualizado.linkLattes !== membroAntigo.linkLattes || membroAtualizado.linkORCID !== membroAntigo.linkORCID) camposAlterados.push('links acadêmicos');
+    if (deletarFotoVelha) camposAlterados.push('foto');
 
     await logAction(
       req.userId,
       'UPDATE',
       'Member',
       membroAtualizado.id,
-      { title: 'Membro atualizado' }
+      {
+        title: membroAtualizado.name,
+        message: `Perfil do membro "${membroAtualizado.name}" atualizado${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
+      }
     );
 
     return res.status(200).json({
@@ -395,7 +448,6 @@ export const atualizarMembroAdmin = async (req, res) => {
 
 export const deleteMember = async (req, res) => {
   const { id } = req.params;
-  console.log(req.body)
   try {
     const member = await prisma.member.delete({
       where: {id:Number(id)},
@@ -405,8 +457,11 @@ export const deleteMember = async (req, res) => {
       req.userId,
       'DELETE',
       'Member',
-      null,
-      {title: 'Membro deletado'}
+      member.id,
+      {
+        title: member.name,
+        message: `Membro "${member.name}" removido do quadro da academia.`,
+      }
     )
 
     return res.status(200).json({mensagem: "Membro deletado com sucesso!"})

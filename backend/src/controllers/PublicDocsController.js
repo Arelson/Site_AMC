@@ -4,7 +4,6 @@ import { logAction } from "../utils/logger.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
-import { title } from "process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,7 +20,6 @@ const apagarArquivoFisico = (caminhoRelativo) => {
 
     if (fs.existsSync(caminhoAbsoluto)) {
       fs.unlinkSync(caminhoAbsoluto);
-      console.log(`🗑️ Arquivo apagado do servidor: ${caminhoAbsoluto}`);
     }
   } catch (error) {
     console.error(`Erro ao tentar apagar o arquivo ${caminhoRelativo}:`, error);
@@ -55,9 +53,13 @@ export const createDocs = async (req, res) => {
         await logAction(
             req.userId,
             'CREATE',
-            'docs',
+            'PublicDocument',
             newDocs.id,
-            { title: "Documento criado" }
+            {
+                title: newDocs.title,
+                category: newDocs.category,
+                message: `Documento "${newDocs.title}" (${newDocs.category}) adicionado ao acervo público.`,
+            }
         );
     
         return res.status(201).json(newDocs)
@@ -80,15 +82,17 @@ export const deleteDocs = async (req, res) => {
     try {
         const docs = await prisma.publicDocument.findUnique({ where: {id: DocsID} });
         if (!docs) {
-            return res.staus(404).json({error: "Documento não encontrado ou ja deletado"})
+            return res.status(404).json({error: "Documento não encontrado ou ja deletado"})
         }
 
         apagarArquivoFisico(docs.fileUrl);
 
         await prisma.publicDocument.delete({ where: { id: Number(DocsID) } });
         
-        await logAction(req.userId, "DELETE", "docs", null, {
-            title: "Documento deletado",
+        await logAction(req.userId, "DELETE", "PublicDocument", docs.id, {
+            title: docs.title,
+            category: docs.category,
+            message: `Documento "${docs.title}" excluído do acervo público.`,
         });
 
         return res.status(200).json({

@@ -21,7 +21,6 @@ const apagarArquivoFisico = (caminhoRelativo) => {
 
     if (fs.existsSync(caminhoAbsoluto)) {
       fs.unlinkSync(caminhoAbsoluto);
-      console.log(`🗑️ Arquivo apagado do servidor: ${caminhoAbsoluto}`);
     }
   } catch (error) {
     console.error(`Erro ao tentar apagar o arquivo ${caminhoRelativo}:`, error);
@@ -71,7 +70,10 @@ export const createNews = async (req, res) => {
       'CREATE',
       'News',
       novaNoticia.id,
-      {title: 'Noticia criada'}
+      {
+        title: novaNoticia.title,
+        message: `Notícia "${novaNoticia.title}" publicada no portal.`,
+      }
     )
 
     return res.status(201).json({
@@ -115,8 +117,11 @@ export const deleteNews = async (req, res) => {
       req.userId,
       'DELETE',
       'News',
-      null,
-      {title: 'Noticia deletada'}
+      noticia.id,
+      {
+        title: noticia.title,
+        message: `Notícia "${noticia.title}" excluída permanentemente.`,
+      }
     )
 
     return res.status(200).json({
@@ -186,8 +191,16 @@ export const updateNews = async (req, res) => {
       },
     });
 
+    const camposAlterados = [];
+    if (noticiaAtualizada.title !== noticiaAntiga.title) camposAlterados.push('título');
+    if (noticiaAtualizada.content !== noticiaAntiga.content) camposAlterados.push('conteúdo');
+    if (noticiaAtualizada.banner !== noticiaAntiga.banner) camposAlterados.push('banner');
+    if (noticiaAtualizada.pdfUrl !== noticiaAntiga.pdfUrl) camposAlterados.push('anexo PDF');
+    if (noticiaAtualizada.keywords !== noticiaAntiga.keywords) camposAlterados.push('palavras-chave');
+
     await logAction(req.userId, "UPDATE", "News", noticiaAtualizada.id, {
-      title: "Noticia atualizada",
+      title: noticiaAtualizada.title,
+      message: `Notícia "${noticiaAtualizada.title}" atualizada${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
     });
 
     return res.status(200).json({
@@ -294,6 +307,13 @@ export const getNewsById = async (req, res) => {
         .json({ error: "A notícia solicitada não foi encontrada." });
     }
 
+    // Notícias em rascunho/ocultas só são visíveis para administradores
+    if (noticia.status !== "PUBLICADO" && req.userRole !== "ADMIN") {
+      return res
+        .status(404)
+        .json({ error: "A notícia solicitada não foi encontrada." });
+    }
+
     return res.status(200).json(noticia);
   } catch (error) {
     console.error("Erro ao buscar notícia por ID:", error);
@@ -333,7 +353,10 @@ export const updateStatusNews = async (req, res) => {
       'UPDATE',
       'News',
       noticiaAtualizada.id,
-      { title: `Estatus atualizado: ${noticiaAtualizada.status}` }
+      {
+        title: noticiaAtualizada.title,
+        message: `Status da notícia "${noticiaAtualizada.title}" alterado de ${noticiaExiste.status} para ${noticiaAtualizada.status}.`,
+      }
     );
 
     return res.status(200).json({

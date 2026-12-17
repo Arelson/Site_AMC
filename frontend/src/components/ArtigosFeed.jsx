@@ -22,14 +22,28 @@ export default function ArtigosFeed() {
       setLoading(true);
       try {
         // 👇 IMPORTANTE: Certifique-se de que essa rota existe no seu backend!
-        const response = await fetch(`${apiURL}/api/article/reader?page=${paginaAtual}&search=${buscaAplicada}`);
-        
-        if (response.ok) {
-          const data = await response.json();
-          // Aqui eu assumo que o backend devolve { articles: [...], totalPaginas: X }
-          setArtigos(data.articles || data.artigos || []);
+        const q = encodeURIComponent(buscaAplicada);
+        const [respLocal, respOjs] = await Promise.allSettled([
+          fetch(`${apiURL}/api/article/reader?page=${paginaAtual}&search=${q}`),
+          fetch(`${apiURL}/api/ojs/articles?search=${q}`),
+        ]);
+
+        let locais = [];
+        if (respLocal.status === 'fulfilled' && respLocal.value.ok) {
+          const data = await respLocal.value.json();
+          locais = data.articles || data.artigos || [];
           setTotalPaginas(data.totalPaginas || 1);
         }
+
+        // Artigos publicados na revista (PKP OJS) aparecem junto, na 1ª página
+        let ojs = [];
+        if (paginaAtual === 1 && respOjs.status === 'fulfilled' && respOjs.value.ok) {
+          const data = await respOjs.value.json();
+          ojs = data.artigos || [];
+        }
+
+        const dataDe = (a) => new Date(a.createdAt || 0).getTime();
+        setArtigos([...ojs, ...locais].sort((a, b) => dataDe(b) - dataDe(a)));
       } catch (error) {
         console.error("Erro ao buscar feed de artigos:", error);
       } finally {
@@ -46,6 +60,7 @@ export default function ArtigosFeed() {
   };
 
   const formatarData = (dataString) => {
+    if (!dataString) return '';
     const data = new Date(dataString);
     return data.toLocaleDateString('pt-BR');
   };
@@ -86,7 +101,7 @@ export default function ArtigosFeed() {
             <div className='blog-card-banner'>
               {/* Usa a capa gerada ou o fallback padrão */}
               <img
-                src={artigo.coverImage ? `${apiURL}${artigo.coverImage}` : 'https://placehold.co/400x220/e2e8f0/1a1a40?text=ARTIGO+CIENT%C3%8DFICO'} 
+                src={artigo.coverImage ? (artigo.source === 'ojs' ? artigo.coverImage : `${apiURL}${artigo.coverImage}`) : 'https://placehold.co/400x220/e2e8f0/1a1a40?text=ARTIGO+CIENT%C3%8DFICO'} 
                 alt={artigo.title}
                 onError={(e) => {
                   e.target.onerror = null; 
@@ -101,11 +116,11 @@ export default function ArtigosFeed() {
                   {artigo.author?.avatarUrl ? (
                     <img className="autor-avatar-img" src={`${apiURL}${artigo.author?.avatarUrl}`
                 } alt={artigo.author?.name } />
-                  ) : (artigo.author?.name.charAt(0).toUpperCase())}
+                  ) : ((artigo.author?.name || '?').charAt(0).toUpperCase())}
                 </div>
                 <div className='blog-author-info'>
-                  <span className='lbl-publicado'>PESQUISADOR</span>
-                  <span className='blog-author-name'>Dr(a). {artigo.author?.name || 'Autor Desconhecido'}</span>
+                  <span className='lbl-publicado'>{artigo.source === 'ojs' ? 'REVISTA AMC' : 'PESQUISADOR'}</span>
+                  <span className='blog-author-name'>{artigo.source === 'ojs' ? '' : 'Dr(a). '}{artigo.author?.name || 'Autor Desconhecido'}</span>
                 </div>
               </div>
 
@@ -128,13 +143,25 @@ export default function ArtigosFeed() {
               </p>
               
               {/* Link direcionando para a rota de Leitor de Artigo */}
-              <Link
-                to={`/artigo/${artigo.id}`}
-                className='btn-ver-postagem'
-                style={{ textDecoration: 'none', color: 'inherit' }}
-              >
-                ACESSAR DOCUMENTO
-              </Link>
+              {artigo.source === 'ojs' ? (
+                <a
+                  href={artigo.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className='btn-ver-postagem'
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                >
+                  LER NA REVISTA
+                </a>
+              ) : (
+                <Link
+                  to={`/artigo/${artigo.id}`}
+                  className='btn-ver-postagem'
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                >
+                  ACESSAR DOCUMENTO
+                </Link>
+              )}
             </div>
           </div>
         ))}

@@ -104,7 +104,9 @@ export default function EditarNoticia({ postId, voltarParaLista }) {
       if (!postId || postId === "undefined") return;
 
       try {
-        const response = await fetch(`${apiURL}/api/news/${postId}`);
+        const response = await fetch(`${apiURL}/api/news/${postId}`, {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
         if (response.ok) {
           const post = await response.json();
           setTitulo(post.title || '');
@@ -186,7 +188,6 @@ export default function EditarNoticia({ postId, voltarParaLista }) {
         body: formData 
       });
 
-      console.log(formData);
 
       if (response.ok) {
         alert('Notícia atualizada com sucesso!');

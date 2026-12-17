@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { logAction } from "../utils/logger.js";
+import { canManage } from "../middlewares/authmiddleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,7 +20,6 @@ const apagarArquivoFisico = (caminhoRelativo) => {
 
     if (fs.existsSync(caminhoAbsoluto)) {
       fs.unlinkSync(caminhoAbsoluto);
-      console.log(`🗑️ Arquivo apagado do servidor: ${caminhoAbsoluto}`);
     }
   } catch (error) {
     console.error(`Erro ao tentar apagar o arquivo ${caminhoRelativo}:`, error);
@@ -66,7 +66,10 @@ export const createPost = async (req, res) => {
       'CREATE',
       'Post',
       newPost.id,
-      {title: 'Post criado'}
+      {
+        title: newPost.title,
+        message: `Postagem "${newPost.title}" publicada no blog.`,
+      }
     )
 
     return res
@@ -100,7 +103,6 @@ export const readPosts = async (req, res) => {
         createdAt: "desc",
       },
     });
-    console.log("Postagens encontradas:", posts);
     return res.status(200).json(posts);
   } catch (error) {
     console.error("Erro ao buscar as postagens:", error);
@@ -124,6 +126,11 @@ export const getPostById = async (req, res) => {
     });
 
     if (!post) {
+      return res.status(404).json({ error: "Postagem não encontrada" });
+    }
+
+    // Rascunhos/bloqueados só aparecem para o autor ou administradores
+    if (post.status !== "PUBLICADO" && !canManage(req, post.authorId)) {
       return res.status(404).json({ error: "Postagem não encontrada" });
     }
 
@@ -157,6 +164,11 @@ export const updatePost = async (req, res) => {
       return res.status(404).json({ error: "Postagem não encontrada." });
     }
 
+    // Somente o autor ou um administrador pode editar
+    if (!canManage(req, postAtual.authorId)) {
+      return res.status(403).json({ error: "Você não tem permissão para editar esta postagem." });
+    }
+
     // 1. Inicia os caminhos com o que já existe no banco
     let bannerPath = postAtual.banner;
     let pdfPath = postAtual.pdfUrl;
@@ -167,7 +179,7 @@ export const updatePost = async (req, res) => {
       if (postAtual.banner && postAtual.banner.startsWith("/uploads/")) {
         apagarArquivoFisico(postAtual.banner);
       }
-      bannerPath = `/uploads/post/${userId}/${req.files.banner[0].filename}`;
+      bannerPath = `/uploads/posts/${postAtual.authorId}/${req.files.banner[0].filename}`;
     }
     // 3. Se não veio arquivo, MAS veio uma URL nova da web
     else if (bannerUrl !== undefined && bannerUrl !== postAtual.banner) {
@@ -185,7 +197,7 @@ export const updatePost = async (req, res) => {
         // Corrigido de noticiaAntiga para postAtual
         apagarArquivoFisico(postAtual.pdfUrl);
       }
-      pdfPath = `/uploads/posts/${userId}/${req.files.pdf[0].filename}`;
+      pdfPath = `/uploads/posts/${postAtual.authorId}/${req.files.pdf[0].filename}`;
     }
 
     // 5. Atualiza no banco de dados
@@ -200,9 +212,17 @@ export const updatePost = async (req, res) => {
       },
     });
 
+    const camposAlterados = [];
+    if (updatedPost.title !== postAtual.title) camposAlterados.push('título');
+    if (updatedPost.content !== postAtual.content) camposAlterados.push('conteúdo');
+    if (updatedPost.banner !== postAtual.banner) camposAlterados.push('banner');
+    if (updatedPost.pdfUrl !== postAtual.pdfUrl) camposAlterados.push('anexo PDF');
+    if (updatedPost.keywords !== postAtual.keywords) camposAlterados.push('palavras-chave');
+
     // 6. Regista no Histórico de Ações do Administrador
     await logAction(req.userId, "UPDATE", "Post", updatedPost.id, {
       title: updatedPost.title,
+      message: `Postagem "${updatedPost.title}" atualizada${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
     });
 
     return res
@@ -230,6 +250,11 @@ export const deletePost = async (req, res) => {
       return res.status(404).json({ error: "Postagem não encontrada." });
     }
 
+    // Somente o autor ou um administrador pode excluir
+    if (!canManage(req, postAtual.authorId)) {
+      return res.status(403).json({ error: "Você não tem permissão para excluir esta postagem." });
+    }
+
     apagarArquivoFisico(postAtual.banner)
     apagarArquivoFisico(postAtual.pdfUrl)
 
@@ -241,8 +266,11 @@ export const deletePost = async (req, res) => {
       req.userId,
       'DELETE',
       'Post',
-      null,
-      {title: 'Post deletado'}
+      postAtual.id,
+      {
+        title: postAtual.title,
+        message: `Postagem "${postAtual.title}" excluída do blog.`,
+      }
     )
 
     return res.status(200).json({ message: "Postagem deletada com sucesso!" });

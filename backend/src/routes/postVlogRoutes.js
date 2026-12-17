@@ -1,5 +1,5 @@
 import express from "express";
-import { verifyToken } from "../middlewares/authmiddleware.js";
+import { verifyToken, optionalAuth } from "../middlewares/authmiddleware.js";
 import { createPost, readPosts, getPostById, updatePost, deletePost, getPublicFeed } from "../controllers/postController.js";
 import { uploadPost } from "../middlewares/uploadMiddleware.js";
 
@@ -12,5 +12,6 @@ router.put('/:id', verifyToken, uploadPost.fields([{ name: 'banner', maxCount: 1
 router.delete('/:id', verifyToken, deletePost);
 
 router.get('/feed', getPublicFeed);
-router.get('/:id', getPostById);
+// optionalAuth: visitantes veem só posts publicados; autor/admin veem os demais
+router.get('/:id', optionalAuth, getPostById);
 export default router;

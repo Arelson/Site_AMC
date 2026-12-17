@@ -5,6 +5,8 @@ import ArtigosFeed from "../components/ArtigosFeed";
 import { useState } from "react";
 import './Publicacoes.css';
 
+const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
 
 export default function Publicacoes() {
   const [blog, setBlog] = useState(true);
@@ -16,10 +18,22 @@ export default function Publicacoes() {
     setRevistas(false);
     setArtigos(false);
   }
-  const handleRevistas = () => {
+  // Redireciona para a página inicial da revista no PKP OJS
+  const handleRevistas = async () => {
     setBlog(false);
     setRevistas(true);
     setArtigos(false);
+    try {
+      const resp = await fetch(`${apiURL}/api/ojs/journal`);
+      if (!resp.ok) throw new Error('OJS não configurado');
+      const { url } = await resp.json();
+      window.location.href = url;
+    } catch (e) {
+      console.error(e);
+      setRevistas(false);
+      setBlog(true);
+      alert('A revista não está disponível no momento.');
+    }
   }
   const handleArtigos = () => {
     setBlog(false);
@@ -66,7 +80,7 @@ export default function Publicacoes() {
           </aside>
           <main className="publicacoes-ct-content-main">
             {blog && <Blog />}
-            {revistas && <p>Revistas</p>}
+            {revistas && <p>Redirecionando para a revista...</p>}
             {artigos && <ArtigosFeed />}
           </main>
         </div>

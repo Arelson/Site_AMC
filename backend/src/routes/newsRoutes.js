@@ -1,6 +1,6 @@
 import express from 'express';
 import { createNews, deleteNews, getPublicPortalNews, getAdminNews, updateNews, getNewsById, updateStatusNews } from '../controllers/newsController.js';
-import { verifyToken, isAdmin } from '../middlewares/authmiddleware.js'; // Ajuste conforme seu middleware
+import { verifyToken, isAdmin, optionalAuth } from '../middlewares/authmiddleware.js';
 import { uploadNews } from '../middlewares/uploadMiddleware.js';
 
 const router = express.Router();
@@ -16,6 +16,6 @@ router.patch("/:id/status", verifyToken, isAdmin, updateStatusNews);
 
 
 // 3. Rotas Públicas 
-router.get('/:id', getNewsById);
+router.get('/:id', optionalAuth, getNewsById);
 
 export default router;

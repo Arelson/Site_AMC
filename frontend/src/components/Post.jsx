@@ -4,6 +4,7 @@ import './Post.css';
 
 import 'katex/dist/katex.min.css';
 import katex from 'katex';
+import { sanitizeHtml } from './utils/sanitizeHtml';
 // import hljs from 'highlight.js';
 // Tema escuro e moderno para o código:
 import 'highlight.js/styles/atom-one-dark.css'; 
@@ -37,7 +38,7 @@ export default function Post() {
           
           // Tratamento infalível para as fórmulas matemáticas
           const htmlComMatematica = data.content.replace(/\$\$(.*?)\$\$/g, '<span class="math-tex" data-math="$1"></span>');
-          setConteudoFormatado(htmlComMatematica);
+          setConteudoFormatado(sanitizeHtml(htmlComMatematica));
 
         } else {
           setErro(true);

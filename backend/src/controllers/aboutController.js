@@ -8,6 +8,15 @@ const DIRETORIAS_VALIDAS = [
   'RELACOES_INSTITUCIONAIS',
 ];
 
+const NOMES_DIRETORIAS = {
+  DIRETORIA_EXECUTIVA: 'Diretoria Executiva',
+  DIRETORIA_TECNICA: 'Diretoria Técnica',
+  CONSELHO_FISCAL: 'Conselho Fiscal',
+  RELACOES_INSTITUCIONAIS: 'Relações Institucionais',
+};
+
+const formatarDiretoria = (chave) => NOMES_DIRETORIAS[chave] || chave;
+
 // ============================================================================
 // 1. BUSCAR DADOS COMPLETOS DA PÁGINA "SOBRE" (Público)
 // ============================================================================
@@ -97,7 +106,11 @@ export const upsertAboutTexts = async (req, res) => {
       'UPDATE',
       'SobreAcademia',
       1,
-      { gestaoAtual: sobreAtualizado.gestaoAtual }
+      {
+        title: 'Página Sobre a Academia',
+        gestaoAtual: sobreAtualizado.gestaoAtual,
+        message: `Textos institucionais da página "Sobre" atualizados${sobreAtualizado.gestaoAtual ? ` (${sobreAtualizado.gestaoAtual})` : ''}.`,
+      }
     );
 
     return res.status(200).json({
@@ -156,7 +169,14 @@ export const addBoardMember = async (req, res) => {
       'CREATE',
       'MembroDiretoria',
       novoIntegrante.id,
-      { diretoria, memberName: novoIntegrante.member.name, cargo: novoIntegrante.cargo }
+      {
+        title: novoIntegrante.member.name,
+        diretoria,
+        memberId: novoIntegrante.member.id,
+        memberName: novoIntegrante.member.name,
+        cargo: novoIntegrante.cargo,
+        message: `${novoIntegrante.member.name} adicionado(a) como ${novoIntegrante.cargo} na ${formatarDiretoria(diretoria)}.`,
+      }
     );
 
     return res.status(201).json({
@@ -230,7 +250,15 @@ export const updateBoardMember = async (req, res) => {
       'UPDATE',
       'MembroDiretoria',
       id,
-      { diretoria: atualizado.diretoria, cargo: atualizado.cargo, ordem: atualizado.ordem }
+      {
+        title: atualizado.member.name,
+        diretoria: atualizado.diretoria,
+        memberId: atualizado.member.id,
+        memberName: atualizado.member.name,
+        cargo: atualizado.cargo,
+        ordem: atualizado.ordem,
+        message: `Cargo de ${atualizado.member.name} atualizado para ${atualizado.cargo} (${formatarDiretoria(atualizado.diretoria)}).`,
+      }
     );
 
     return res.status(200).json({
@@ -279,7 +307,12 @@ export const removeBoardMember = async (req, res) => {
       'DELETE',
       'MembroDiretoria',
       id,
-      { diretoria: registro.diretoria, memberName: registro.member.name }
+      {
+        title: registro.member.name,
+        diretoria: registro.diretoria,
+        memberName: registro.member.name,
+        message: `${registro.member.name} removido(a) da ${formatarDiretoria(registro.diretoria)}.`,
+      }
     );
 
     return res.status(200).json({ message: 'Integrante removido da diretoria com sucesso!' });
@@ -317,7 +350,11 @@ export const addAboutDocument = async (req, res) => {
       'CREATE',
       'DocumentoSobre',
       vinculo.id,
-      { documentId: docIdNum, title: vinculo.document.title }
+      {
+        documentId: docIdNum,
+        title: vinculo.document.title,
+        message: `Documento "${vinculo.document.title}" vinculado à página "Sobre".`,
+      }
     );
 
     return res.status(201).json({
@@ -367,12 +404,18 @@ export const updateAboutDocument = async (req, res) => {
       },
     });
 
+    const nomeDoc = atualizado.tituloExibicao || atualizado.document.title;
     await logAction(
       req.userId,
       'UPDATE',
       'DocumentoSobre',
       id,
-      { tituloExibicao: atualizado.tituloExibicao, ordem: atualizado.ordem }
+      {
+        title: nomeDoc,
+        tituloExibicao: atualizado.tituloExibicao,
+        ordem: atualizado.ordem,
+        message: `Documento "${nomeDoc}" na página "Sobre" atualizado.`,
+      }
     );
 
     return res.status(200).json({
@@ -416,7 +459,10 @@ export const removeAboutDocument = async (req, res) => {
       'DELETE',
       'DocumentoSobre',
       id,
-      { title: registro.document.title }
+      {
+        title: registro.document.title,
+        message: `Documento "${registro.document.title}" desvinculado da página "Sobre".`,
+      }
     );
 
     return res.status(200).json({
