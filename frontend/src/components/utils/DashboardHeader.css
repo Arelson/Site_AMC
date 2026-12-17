@@ -1,31 +1,54 @@
+/* Cabeçalho Unificado dos Painéis da AMC */
 .visao-geral-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
+  gap: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--amc-border);
 }
+
 .visao-geral-header-title {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  color: black;
-}
-.visao-geral-header time {
-  background-color: white;
-  color: black;
-  padding: 10px 20px;
-  border-radius: 10px;
-  box-shadow: -2px 2px 11px rgba(0, 0, 0, 0.2);
+  gap: 4px;
 }
 
+.visao-geral-header-title h1 {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--amc-navy);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.visao-geral-header-title p {
+  font-size: 0.92rem;
+  color: var(--amc-text-muted);
+}
+
+.visao-geral-header time {
+  background-color: var(--amc-surface);
+  color: var(--amc-navy);
+  border: 1px solid var(--amc-border);
+  border-left: 4px solid var(--amc-gold);
+  padding: 10px 18px;
+  border-radius: var(--amc-radius-sm);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: var(--amc-shadow-sm);
+  white-space: nowrap;
+}
 
 @media (max-width: 820px) {
   .visao-geral-header {
     flex-direction: column;
-    align-items: center;
-    gap: 20px;
+    align-items: flex-start;
+    gap: 12px;
   }
-  .visao-geral-header-title {
-    align-items: center;
-    text-align: center;
+
+  .visao-geral-header time {
+    align-self: flex-start;
   }
 }

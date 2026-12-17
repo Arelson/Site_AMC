@@ -1,19 +1,9 @@
 import crypto from 'crypto';
 import prisma from '../database/prisma.js';
-import path from 'path';
-import { fileURLToPath } from "url";
 import { logAction } from '../utils/logger.js';
-import fs from "fs";
-import {
-  hashPassword,
-  isStrongPassword,
-  isValidEmail,
-  isSafeUrl,
-  normalizeEmail,
-} from '../utils/validators.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { processAvatarUpload, removeUploadSafe } from '../utils/fileUtils.js';
+import { updateUserAccount } from '../services/accountService.js';
+import { isSafeUrl } from '../utils/validators.js';
 
 export const generateInviteCode = async (req, res) => {
   try {
@@ -94,101 +84,20 @@ export const deleteInvite = async (req, res) => {
 
 export const updateUser = async (req, res) => {
   try {
-    const userId = req.userId; // Vem do token JWT
-    const { name, email, password } = req.body ?? {}; // Texto
-
-    // 1. Busca os dados atuais
-    const userAtual = await prisma.user.findUnique({
-      where: { id: userId },
+    const updatedUser = await updateUserAccount({
+      userId: req.userId,
+      body: req.body,
+      file: req.file,
     });
-
-    if (!userAtual) {
-      return res.status(404).json({ error: "Usuário não encontrado." });
-    }
-
-    const dataToUpdate = {};
-
-    // 2. Textos (Nome, Email, Senha)
-    if (typeof name === 'string' && name.trim()) dataToUpdate.name = name.trim().slice(0, 120);
-
-    if (typeof email === 'string' && email.trim()) {
-      const novoEmail = normalizeEmail(email);
-      if (novoEmail !== userAtual.email) {
-        if (!isValidEmail(novoEmail)) {
-          return res.status(400).json({ error: "E-mail inválido." });
-        }
-        const emailEmUso = await prisma.user.findUnique({ where: { email: novoEmail } });
-        if (emailEmUso)
-          return res.status(400).json({ error: "Este e-mail já está sendo usado." });
-        dataToUpdate.email = novoEmail;
-      }
-    }
-
-    if (typeof password === 'string' && password.trim()) {
-      if (!isStrongPassword(password)) {
-        return res.status(400).json({ error: "Senha muito fraca. Use 8+ caracteres com letras, números e símbolos." });
-      }
-      dataToUpdate.password = await hashPassword(password);
-    }
-
-    // 3. FOTO DE PERFIL (Se o usuário anexou um arquivo novo)
-    let deletarFotoVelha = false;
-
-    if (req.file) {
-      // Pega o caminho do Multer
-      dataToUpdate.avatarUrl = `/uploads/images/avatars/${req.file.filename}`;
-      deletarFotoVelha = true;
-    }
-
-    // Se não mandou nada, retorna erro
-    if (Object.keys(dataToUpdate).length === 0) {
-      return res.status(400).json({ error: "Nenhum dado novo foi enviado." });
-    }
-
-    // 4. ATUALIZA O BANCO
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: dataToUpdate,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        avatarUrl: true,
-      },
-    });
-
-    // 5. FAXINA FÍSICA: Se anexou foto nova, deleta a antiga
-    if (deletarFotoVelha && userAtual.avatarUrl) {
-      const urlLimpa = userAtual.avatarUrl.replace(/^\//, "");
-      const pathAntigo = path.resolve(__dirname, "..", "..", "..", urlLimpa);
-
-      if (fs.existsSync(pathAntigo)) {
-        fs.unlinkSync(pathAntigo);
-      }
-    }
-
-    // Bônus cascata para a tabela Membro (Nome/Email)
-    if (dataToUpdate.name || dataToUpdate.email) {
-      const membro = await prisma.member.findUnique({
-        where: { userId: userId },
-      });
-      if (membro) {
-        await prisma.member.update({
-          where: { userId: userId },
-          data: {
-            name: dataToUpdate.name || membro.name,
-            email: dataToUpdate.email || membro.email,
-          },
-        });
-      }
-    }
 
     return res.status(200).json({
       message: "Conta atualizada com sucesso!",
       user: updatedUser,
     });
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ error: error.message });
+    }
     console.error("Erro ao atualizar a conta:", error);
     return res
       .status(500)
@@ -289,33 +198,43 @@ export const deletePostAdmin = async (req, res) => {
 };
 
 export const criarMembroAdmin = async (req, res) => {
-  try {
-    const { name, cargo, cadeiraOcupacao, linkLattes, linkORCID, bio, patrono, email } = req.body;
+  let avatarUrlDb = null;
 
-    if (!name) {
+  try {
+    const { name, cargo, cadeiraOcupacao, linkLattes, linkORCID, bio, patrono, patronoId, email } = req.body ?? {};
+
+    if (!name || !String(name).trim()) {
       return res.status(400).json({ error: "O nome do membro é obrigatório." });
     }
     if (!isSafeUrl(linkLattes) || !isSafeUrl(linkORCID)) {
       return res.status(400).json({ error: "Os links Lattes/ORCID devem começar com http:// ou https://." });
     }
 
-    // Se o Admin enviou uma foto, nós guardamos o caminho. Se não, fica null.
-    let avatarUrlDb = null;
+    const rawPatrono = patronoId !== undefined ? patronoId : patrono;
+    let patronoIdFinal = null;
+    if (rawPatrono !== undefined && rawPatrono !== '' && rawPatrono !== null) {
+      const parsed = Number(rawPatrono);
+      if (!Number.isInteger(parsed)) {
+        return res.status(400).json({ error: "Patrono selecionado é inválido." });
+      }
+      patronoIdFinal = parsed;
+    }
+
     if (req.file) {
-      avatarUrlDb = `/uploads/images/avatars/${req.file.filename}`;
+      avatarUrlDb = await processAvatarUpload(req.file);
     }
 
     const novoMembro = await prisma.member.create({
       data: {
-        name,
+        name: String(name).trim().slice(0, 120),
         cargo: cargo || null,
         cadeiraOcupacao: cadeiraOcupacao || null,
         linkLattes: linkLattes || null,
         linkORCID: linkORCID || null,
         bio: bio || null,
-        patronoId: patrono,
-        email: email,
-        avatarUrl: avatarUrlDb, // 👈 Salva na tabela Member
+        patronoId: patronoIdFinal,
+        email: email || null,
+        avatarUrl: avatarUrlDb,
       },
     });
 
@@ -332,12 +251,18 @@ export const criarMembroAdmin = async (req, res) => {
 
     return res.status(201).json(novoMembro);
   } catch (error) {
+    if (avatarUrlDb) await removeUploadSafe(avatarUrlDb);
+    if (error.status === 400 && error.expose) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error("Erro ao criar membro pelo admin:", error);
     return res.status(500).json({ error: "Erro interno ao cadastrar membro." });
   }
 };
 
 export const atualizarMembroAdmin = async (req, res) => {
+  let novoAvatarUrl = null;
+
   try {
     const { id } = req.params;
     const {
@@ -350,9 +275,12 @@ export const atualizarMembroAdmin = async (req, res) => {
       patrono,
       patronoId,
       email,
-    } = req.body;
+    } = req.body ?? {};
 
     const membroId = Number(id);
+    if (!Number.isInteger(membroId)) {
+      return res.status(400).json({ error: 'ID de membro inválido.' });
+    }
 
     if (!isSafeUrl(linkLattes) || !isSafeUrl(linkORCID)) {
       return res.status(400).json({ error: 'Os links Lattes/ORCID devem começar com http:// ou https://.' });
@@ -360,6 +288,20 @@ export const atualizarMembroAdmin = async (req, res) => {
 
     const membroAntigo = await prisma.member.findUnique({
       where: { id: membroId },
+      select: {
+        id: true,
+        name: true,
+        cargo: true,
+        cadeiraOcupacao: true,
+        linkLattes: true,
+        linkORCID: true,
+        bio: true,
+        patronoId: true,
+        avatarUrl: true,
+        email: true,
+        userId: true,
+        user: { select: { avatarUrl: true } },
+      },
     });
 
     if (!membroAntigo) {
@@ -375,7 +317,7 @@ export const atualizarMembroAdmin = async (req, res) => {
         patronoIdFinal = null;
       } else {
         const idConvertido = Number(valorPatrono);
-        if (Number.isNaN(idConvertido) || idConvertido === membroId) {
+        if (!Number.isInteger(idConvertido) || idConvertido === membroId) {
           return res.status(400).json({ error: 'Patrono selecionado é inválido.' });
         }
         patronoIdFinal = idConvertido;
@@ -386,14 +328,15 @@ export const atualizarMembroAdmin = async (req, res) => {
     let deletarFotoVelha = false;
 
     if (req.file) {
-      avatarUrlFinal = `/uploads/images/avatars/${req.file.filename}`;
+      novoAvatarUrl = await processAvatarUpload(req.file);
+      avatarUrlFinal = novoAvatarUrl;
       deletarFotoVelha = true;
     }
 
     const membroAtualizado = await prisma.member.update({
       where: { id: membroId },
       data: {
-        name: name || membroAntigo.name,
+        name: name ? String(name).trim().slice(0, 120) : membroAntigo.name,
         cargo: cargo || null,
         cadeiraOcupacao: cadeiraOcupacao || null,
         linkLattes: linkLattes || null,
@@ -402,17 +345,20 @@ export const atualizarMembroAdmin = async (req, res) => {
         patronoId: patronoIdFinal,
         avatarUrl: avatarUrlFinal,
         email: email || membroAntigo.email,
+        ...(deletarFotoVelha && membroAntigo.userId
+          ? { user: { update: { avatarUrl: avatarUrlFinal } } }
+          : {}),
       },
     });
 
-    // FAXINA FÍSICA: Se substituiu a foto, deleta a antiga
-    if (deletarFotoVelha && membroAntigo.avatarUrl && membroAntigo.avatarUrl !== 'default.png') {
-      const urlLimpa = membroAntigo.avatarUrl.replace(/^\//, '');
-      const pathAntigo = path.resolve(__dirname, '..', '..', '..', urlLimpa);
-
-      if (fs.existsSync(pathAntigo)) {
-        fs.unlinkSync(pathAntigo);
-      }
+    // Limpeza assíncrona das fotos antigas sem bloquear a resposta
+    if (deletarFotoVelha) {
+      const antigas = new Set(
+        [membroAntigo.avatarUrl, membroAntigo.user?.avatarUrl].filter(
+          (u) => u && u !== 'default.png' && u !== novoAvatarUrl,
+        ),
+      );
+      for (const urlAntiga of antigas) removeUploadSafe(urlAntiga);
     }
 
     const camposAlterados = [];
@@ -441,6 +387,10 @@ export const atualizarMembroAdmin = async (req, res) => {
       membro: membroAtualizado,
     });
   } catch (error) {
+    if (novoAvatarUrl) await removeUploadSafe(novoAvatarUrl);
+    if (error.status === 400 && error.expose) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('Erro ao atualizar membro pelo admin:', error);
     return res.status(500).json({ error: 'Erro interno ao atualizar membro.' });
   }
@@ -450,8 +400,12 @@ export const deleteMember = async (req, res) => {
   const { id } = req.params;
   try {
     const member = await prisma.member.delete({
-      where: {id:Number(id)},
-    })
+      where: { id: Number(id) },
+    });
+
+    if (member.avatarUrl && member.avatarUrl !== 'default.png') {
+      removeUploadSafe(member.avatarUrl);
+    }
 
     await logAction(
       req.userId,
@@ -477,6 +431,7 @@ export const getMe = async (req, res) => {
       where: { id: req.userId },
       select: {
         id: true,
+        name: true,
         email: true,
         role: true,
         avatarUrl: true,

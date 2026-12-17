@@ -1,9 +1,8 @@
 import bcrypt from 'bcrypt';
 import prisma from '../database/prisma.js';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { signToken } from '../utils/jwt.js';
+import { processAvatarUpload, removeUploadSafe } from '../utils/fileUtils.js';
+import { updateUserAccount } from '../services/accountService.js';
 import {
   DUMMY_HASH,
   PASSWORD_MAX_LENGTH,
@@ -14,21 +13,8 @@ import {
   normalizeEmail,
 } from '../utils/validators.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 const WEAK_PASSWORD_MSG =
   'A senha deve ter no mínimo 8 caracteres, incluindo letras, números e símbolos.';
-
-const apagarAvatar = (urlRelativa) => {
-  if (!urlRelativa || !urlRelativa.startsWith('/uploads/')) return;
-  try {
-    const alvo = path.resolve(__dirname, '..', '..', '..', urlRelativa.replace(/^\//, ''));
-    if (fs.existsSync(alvo)) fs.unlinkSync(alvo);
-  } catch (error) {
-    console.error('Erro ao remover avatar antigo:', error.message);
-  }
-};
 
 export const register = async (req, res) => {
   try {
@@ -53,14 +39,15 @@ export const register = async (req, res) => {
       return res.status(400).json({ error: WEAK_PASSWORD_MSG });
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email: emailNormalizado } });
+    const [existingUser, validCode] = await Promise.all([
+      prisma.user.findUnique({ where: { email: emailNormalizado }, select: { id: true } }),
+      prisma.inviteCode.findUnique({ where: { code: inviteCode.trim() } }),
+    ]);
+
     if (existingUser) {
       return res.status(400).json({ error: 'Este email já está em uso.' });
     }
 
-    const validCode = await prisma.inviteCode.findUnique({
-      where: { code: inviteCode.trim() },
-    });
     if (!validCode || validCode.isUsed) {
       return res.status(400).json({ error: 'Código de convite inválido ou já utilizado.' });
     }
@@ -87,10 +74,17 @@ export const register = async (req, res) => {
       if (role === 'MEMBER') {
         const perfilExistente = await tx.member.findFirst({
           where: { email: { equals: emailNormalizado, mode: 'insensitive' }, userId: null },
+          select: { id: true, avatarUrl: true },
         });
 
         if (perfilExistente) {
           await tx.member.update({ where: { id: perfilExistente.id }, data: { userId: user.id } });
+          if (perfilExistente.avatarUrl) {
+            await tx.user.update({
+              where: { id: user.id },
+              data: { avatarUrl: perfilExistente.avatarUrl },
+            });
+          }
         } else {
           await tx.member.create({
             data: { name: nomeLimpo, email: emailNormalizado, userId: user.id },
@@ -132,6 +126,7 @@ export const login = async (req, res) => {
 
     const user = await prisma.user.findFirst({
       where: { email: { equals: normalizeEmail(email), mode: 'insensitive' } },
+      select: { id: true, name: true, email: true, role: true, password: true, avatarUrl: true },
     });
 
     // Sempre executa um bcrypt.compare (mesmo sem usuário) para que o tempo de
@@ -144,7 +139,13 @@ export const login = async (req, res) => {
 
     return res.status(200).json({
       token: signToken(user),
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatarUrl: user.avatarUrl,
+      },
     });
   } catch (error) {
     console.error('Erro no login:', error);
@@ -156,7 +157,7 @@ export const getMe = async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
-      select: { id: true, email: true, role: true, createdAt: true, name: true },
+      select: { id: true, name: true, email: true, role: true, avatarUrl: true, createdAt: true },
     });
     if (!user) {
       return res.status(404).json({ error: 'Usuário não encontrado' });
@@ -175,14 +176,21 @@ const textoOpcional = (valor, max) => {
 };
 
 export const updateProfile = async (req, res) => {
+  let novoAvatarUrl = null;
+
   try {
     const { name, cargo, cadeiraOcupacao, linkLattes, bio, patronoId, linkORCID } = req.body ?? {};
 
     if (!isSafeUrl(linkLattes) || !isSafeUrl(linkORCID)) {
-      return res.status(400).json({ error: 'Os links Lattes/ORCID devem começar com http:// ou https://.' });
+      return res
+        .status(400)
+        .json({ error: 'Os links Lattes/ORCID devem começar com http:// ou https://.' });
     }
 
-    const membroAtual = await prisma.member.findUnique({ where: { userId: req.userId } });
+    const membroAtual = await prisma.member.findUnique({
+      where: { userId: req.userId },
+      select: { id: true, avatarUrl: true, user: { select: { avatarUrl: true } } },
+    });
 
     let patronoIdFinal;
     if (patronoId !== undefined) {
@@ -190,34 +198,76 @@ export const updateProfile = async (req, res) => {
         patronoIdFinal = null;
       } else {
         const idConvertido = Number(patronoId);
-        if (Number.isNaN(idConvertido) || (membroAtual && idConvertido === membroAtual.id)) {
+        if (!Number.isInteger(idConvertido) || (membroAtual && idConvertido === membroAtual.id)) {
           return res.status(400).json({ error: 'Patrono selecionado é inválido.' });
         }
         patronoIdFinal = idConvertido;
       }
     }
 
+    if (req.file) {
+      novoAvatarUrl = await processAvatarUpload(req.file);
+    }
+
+    const nomeLimpo = typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : undefined;
+
     const dados = {
-      name: name ? String(name).trim().slice(0, 120) : undefined,
-      cargo: textoOpcional(cargo, 120),
-      cadeiraOcupacao: textoOpcional(cadeiraOcupacao, 120),
-      linkLattes: textoOpcional(linkLattes, 300),
-      linkORCID: textoOpcional(linkORCID, 300),
-      bio: textoOpcional(bio, 5000),
-      patronoId: patronoIdFinal,
+      ...(nomeLimpo !== undefined ? { name: nomeLimpo } : {}),
+      ...(cargo !== undefined ? { cargo: textoOpcional(cargo, 120) } : {}),
+      ...(cadeiraOcupacao !== undefined
+        ? { cadeiraOcupacao: textoOpcional(cadeiraOcupacao, 120) }
+        : {}),
+      ...(linkLattes !== undefined ? { linkLattes: textoOpcional(linkLattes, 300) } : {}),
+      ...(linkORCID !== undefined ? { linkORCID: textoOpcional(linkORCID, 300) } : {}),
+      ...(bio !== undefined ? { bio: textoOpcional(bio, 5000) } : {}),
+      ...(patronoIdFinal !== undefined ? { patronoId: patronoIdFinal } : {}),
+      ...(novoAvatarUrl ? { avatarUrl: novoAvatarUrl } : {}),
     };
 
-    const updatedMember = await prisma.member.upsert({
-      where: { userId: req.userId },
-      update: dados,
-      create: { ...dados, userId: req.userId, name: dados.name || 'Membro' },
+    const userSync = {
+      ...(nomeLimpo ? { name: nomeLimpo } : {}),
+      ...(novoAvatarUrl ? { avatarUrl: novoAvatarUrl } : {}),
+    };
+
+    const updatedMember = await prisma.$transaction(async (tx) => {
+      const member = await tx.member.upsert({
+        where: { userId: req.userId },
+        update: dados,
+        create: { ...dados, userId: req.userId, name: nomeLimpo || 'Membro' },
+        include: {
+          user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+          patrono: { select: { id: true, name: true, cadeiraOcupacao: true } },
+        },
+      });
+
+      if (Object.keys(userSync).length > 0) {
+        await tx.user.update({ where: { id: req.userId }, data: userSync });
+      }
+
+      return member;
     });
+
+    if (novoAvatarUrl) {
+      const antigos = new Set(
+        [membroAtual?.avatarUrl, membroAtual?.user?.avatarUrl].filter(
+          (u) => u && u !== novoAvatarUrl,
+        ),
+      );
+      for (const urlAntiga of antigos) removeUploadSafe(urlAntiga);
+    }
 
     return res.status(200).json({
       message: 'Perfil atualizado com sucesso!',
       member: updatedMember,
     });
   } catch (error) {
+    if (novoAvatarUrl) await removeUploadSafe(novoAvatarUrl);
+    if (error.status === 400 && error.expose) {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.code === 'P2003') {
+      return res.status(400).json({ error: 'Patrono selecionado não foi encontrado.' });
+    }
     console.error('Erro ao atualizar perfil:', error);
     return res.status(500).json({ error: 'Erro interno ao atualizar o perfil.' });
   }
@@ -225,7 +275,17 @@ export const updateProfile = async (req, res) => {
 
 export const getProfile = async (req, res) => {
   try {
-    const member = await prisma.member.findUnique({ where: { userId: req.userId } });
+    const member = await prisma.member.findUnique({
+      where: { userId: req.userId },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, avatarUrl: true, role: true },
+        },
+        patrono: {
+          select: { id: true, name: true, cadeiraOcupacao: true },
+        },
+      },
+    });
 
     if (!member) {
       return res.status(404).json({ error: 'Perfil de membro não encontrado.' });
@@ -240,6 +300,19 @@ export const getProfile = async (req, res) => {
 
 export const getAllMembers = async (req, res) => {
   try {
+    // Otimização: quando o formulário de perfil precisa apenas da lista de patronos,
+    // filtra direto no banco e retorna somente os campos necessários.
+    if (req.query.onlyPatronos === 'true') {
+      const patronos = await prisma.member.findMany({
+        where: {
+          cargo: { in: ['Patrono', 'Patronesse'], mode: 'insensitive' },
+        },
+        orderBy: { name: 'asc' },
+        select: { id: true, name: true, cadeiraOcupacao: true, cargo: true },
+      });
+      return res.status(200).json(patronos);
+    }
+
     const membros = await prisma.member.findMany({
       orderBy: { name: 'asc' },
       include: { user: { select: { avatarUrl: true } } },
@@ -285,70 +358,20 @@ export const getMemberById = async (req, res) => {
 
 export const updateAccount = async (req, res) => {
   try {
-    const userId = req.userId;
-    const { name, email, password } = req.body ?? {};
-
-    const userAtual = await prisma.user.findUnique({ where: { id: userId } });
-    if (!userAtual) {
-      return res.status(404).json({ error: 'Usuário não encontrado.' });
-    }
-
-    const dataToUpdate = {};
-
-    if (typeof name === 'string' && name.trim()) {
-      dataToUpdate.name = name.trim().slice(0, 120);
-    }
-
-    if (typeof email === 'string' && email.trim()) {
-      const novoEmail = normalizeEmail(email);
-      if (novoEmail !== userAtual.email) {
-        if (!isValidEmail(novoEmail)) {
-          return res.status(400).json({ error: 'E-mail inválido.' });
-        }
-        const emailEmUso = await prisma.user.findUnique({ where: { email: novoEmail } });
-        if (emailEmUso) return res.status(400).json({ error: 'Este e-mail já está sendo usado.' });
-        dataToUpdate.email = novoEmail;
-      }
-    }
-
-    if (typeof password === 'string' && password.trim()) {
-      if (!isStrongPassword(password)) {
-        return res.status(400).json({ error: WEAK_PASSWORD_MSG });
-      }
-      dataToUpdate.password = await hashPassword(password);
-    }
-
-    if (req.file) {
-      dataToUpdate.avatarUrl = `/uploads/images/avatars/${req.file.filename}`;
-    }
-
-    if (Object.keys(dataToUpdate).length === 0) {
-      return res.status(400).json({ error: 'Nenhum dado novo foi enviado.' });
-    }
-
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: dataToUpdate,
-      select: { id: true, name: true, email: true, role: true, avatarUrl: true },
+    const updatedUser = await updateUserAccount({
+      userId: req.userId,
+      body: req.body,
+      file: req.file,
     });
 
-    if (req.file) apagarAvatar(userAtual.avatarUrl);
-
-    if (dataToUpdate.name || dataToUpdate.email) {
-      const membro = await prisma.member.findUnique({ where: { userId } });
-      if (membro) {
-        await prisma.member.update({
-          where: { userId },
-          data: {
-            name: dataToUpdate.name || membro.name,
-            email: dataToUpdate.email || membro.email,
-          },
-        });
-      }
-    }
-
-    return res.status(200).json({ message: 'Conta atualizada com sucesso!', user: updatedUser });
+    return res.status(200).json({
+      message: 'Conta atualizada com sucesso!',
+      user: updatedUser,
+    });
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ error: error.message });
+    }
     console.error('Erro ao atualizar a conta:', error);
     return res.status(500).json({ error: 'Erro interno ao atualizar os dados.' });
   }

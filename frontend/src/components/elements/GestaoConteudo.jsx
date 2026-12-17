@@ -427,16 +427,13 @@ export default function GestaoConteudo({
                           key={membro.id}
                           style={{ gridTemplateColumns: '2fr 2fr 2fr 1fr' }}
                         >
-                          <div
-                            className='invites-table-content-code'
-                            style={{ fontWeight: 'bold' }}
-                          >
+                          <div className='invites-table-content-nome'>
                             {membro.name}
                           </div>
 
                           <div
                             className='invites-table-content-status'
-                            style={{ color: '#555' }}
+                            style={{ color: '#475569' }}
                           >
                             {membro.cargo || 'Membro'}
                           </div>
@@ -444,7 +441,7 @@ export default function GestaoConteudo({
                           <div
                             style={{
                               fontSize: '14px',
-                              color: '#666',
+                              color: '#64748b',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
                             }}
@@ -454,17 +451,15 @@ export default function GestaoConteudo({
 
                           <div className='invites-table-content-actions'>
                             <button
-                              style={{ backgroundColor: '#0056b3', display: 'flex' }}
+                              type='button'
+                              className='btn-membro-editar'
                               onClick={() => setEditandoMembroId(membro.id)}
                             >
                               EDITAR
                             </button>
                             <button
-                              style={{
-                                backgroundColor: '#f9003b',
-                                color: '#ffff',
-                                display: 'flex',
-                              }}
+                              type='button'
+                              className='btn-membro-excluir'
                               onClick={() => handleDeleteMember(membro.id)}
                             >
                               EXCLUIR

@@ -23,12 +23,14 @@ export default function DashboardMemberBody() {
   const [editarArtigo, setEditarArtigo] = useState(false);
   const [EditandoArtigoID, setEditandoArtigo] = useState(null);
   const [avatarUrl, setAvatarUrl] = useState(null);
+  const [nomeCompleto, setNomeCompleto] = useState(() => localStorage.getItem('nomeCompleto') || '');
   const { id } = useParams();
 
-  const nomeCompleto = localStorage.getItem('nomeCompleto');
-  const primeiroNome =nomeCompleto? nomeCompleto.split(' ')[0]: '';
-  const primeiraLetra = primeiroNome.charAt(0).toUpperCase();
-  const ultimoNome = nomeCompleto ? nomeCompleto.split(' ')[nomeCompleto.split(' ').length - 1] : '';  
+  const primeiroNome = nomeCompleto ? nomeCompleto.split(' ')[0] : '';
+  const primeiraLetra = (primeiroNome || 'M').charAt(0).toUpperCase();
+  const ultimoNome = nomeCompleto && nomeCompleto.split(' ').length > 1
+    ? nomeCompleto.split(' ')[nomeCompleto.split(' ').length - 1]
+    : '';
   
   useEffect(() => {
     const dadosUser = async () => {
@@ -41,10 +43,7 @@ export default function DashboardMemberBody() {
 
         if (response.ok) {
           const dados = await response.json();
-
-          if (dados.avatarUrl) {
-            setAvatarUrl(dados.avatarUrl);
-          }
+          setAvatarUrl(dados?.avatarUrl || null);
         }
 
       } catch (error) {
@@ -52,7 +51,15 @@ export default function DashboardMemberBody() {
       }
     };
 
+    const handleAccountUpdated = (e) => {
+      const updated = e.detail || {};
+      if (updated.name !== undefined) setNomeCompleto(updated.name || '');
+      if (updated.avatarUrl !== undefined) setAvatarUrl(updated.avatarUrl || null);
+    };
+
     dadosUser();
+    window.addEventListener('amc:account-updated', handleAccountUpdated);
+    return () => window.removeEventListener('amc:account-updated', handleAccountUpdated);
   }, [id])
 
 

@@ -104,11 +104,14 @@
 }
 
 .btn-upload-pdf {
-  background-color: #dc2626;
+  background-color: var(--amc-navy);
+  color: #ffffff;
+  border-color: var(--amc-navy);
 }
 
 .btn-upload-pdf:hover {
-  background-color: #b91c1c;
+  background-color: var(--amc-navy-hover);
+  border-color: var(--amc-navy-hover);
 }
 
 .btn-remover-pdf {

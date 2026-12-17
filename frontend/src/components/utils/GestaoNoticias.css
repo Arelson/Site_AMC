@@ -1,116 +1,170 @@
+/* Tabelas de Gestão (Notícias e Eventos) — Padrão Institucional AMC */
 .gestao-container {
   width: 100%;
   margin: 0 auto;
-  font-family: sans-serif;
+  font-family: var(--amc-font);
+  overflow-x: auto;
 }
 
 .gestao-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 25px;
-  border-bottom: 2px solid #e2e8f0;
-  padding-bottom: 15px;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--amc-border);
+  padding-bottom: 14px;
 }
 
 .gestao-header h2 {
-  color: #1a1a40;
-  font-size: 1.5rem;
-  font-weight: 700;
+  color: var(--amc-navy);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .btn-novo-registro {
-  background-color: rgb(26, 26, 64);
-  display: flex;
-  padding: 10px 20px;
-  border-radius: 20px;
-  box-shadow: -2px 2px 11px rgba(0, 0, 0, 0.2);
-  color: white;
+  background-color: var(--amc-navy);
+  color: #ffffff;
+  border: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(26, 26, 64, 0.18);
   text-decoration: none;
-  font-size: 15px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.14s ease;
 }
 
 .btn-novo-registro:hover {
-  background-color: #2e2e6b;
+  background-color: var(--amc-navy-hover);
+  transform: translateY(-1px);
 }
 
 .gestao-table {
   width: 100%;
   border-collapse: collapse;
-  background: white;
-  border-radius: 8px;
+  background-color: var(--amc-surface);
+  border: 1px solid var(--amc-border);
+  border-radius: var(--amc-radius-md);
   overflow: hidden;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--amc-shadow-sm);
 }
 
 .gestao-table th {
-  background-color: #f8fafc;
-  color: #64748b;
+  background-color: var(--amc-surface-subtle);
+  color: var(--amc-text-muted);
   text-align: left;
-  padding: 14px 20px;
-  font-size: 0.85rem;
+  padding: 14px 18px;
+  font-size: 0.74rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--amc-border);
 }
 
 .gestao-table td {
-  padding: 16px 20px;
+  padding: 15px 18px;
   border-bottom: 1px solid #f1f5f9;
-  color: #334155;
-  font-size: 0.95rem;
+  color: var(--amc-text-secondary);
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.gestao-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.gestao-table tbody tr:hover td {
+  background-color: var(--amc-surface-subtle);
 }
 
 .table-titulo {
-  font-weight: 600;
-  color: #1e293b;
+  font-weight: 700;
+  color: var(--amc-navy);
 }
 
 .badge-status {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
 }
 
 .badge-status.publicado {
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: var(--amc-success-bg);
+  color: var(--amc-success-text);
+  border-color: var(--amc-success-border);
 }
 
-.badge-status.rascunho {
-  background-color: #fef08a;
-  color: #a16207;
+.badge-status.rascunho,
+.badge-status.revisao {
+  background-color: var(--amc-warning-bg);
+  color: var(--amc-warning-text);
+  border-color: var(--amc-warning-border);
+}
+
+.badge-status.oculto,
+.badge-status.bloqueado {
+  background-color: var(--amc-danger-bg);
+  color: var(--amc-danger-text);
+  border-color: var(--amc-danger-border);
 }
 
 .table-acoes {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
 }
 
 .table-acoes button {
-  background: none;
-  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--amc-border);
+  background-color: var(--amc-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  padding: 6px;
-  border-radius: 4px;
-  transition: background 0.2s, color 0.2s;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-acao-edit {
-  color: #3b82f6;
+  color: var(--amc-info-text);
 }
+
 .btn-acao-edit:hover {
-  background-color: #eff6ff;
+  background-color: var(--amc-info-bg);
+  border-color: var(--amc-info-border);
+}
+
+.btn-acao-download {
+  color: #059669;
+}
+
+.btn-acao-download:hover {
+  background-color: var(--amc-success-bg);
+  border-color: var(--amc-success-border);
 }
 
 .btn-acao-delete {
-  color: #ef4444;
+  color: var(--amc-danger-text);
 }
+
 .btn-acao-delete:hover {
-  background-color: #fef2f2;
+  background-color: var(--amc-danger-bg);
+  border-color: var(--amc-danger-border);
 }

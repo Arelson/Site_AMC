@@ -1,85 +1,467 @@
-.conta-container{
+/* Padrão visual institucional da AMC: Azul (#1a1a40) e Dourado (#fcc019) */
+
+.conta-pagina {
+  padding: 0;
+  background-color: transparent;
   display: flex;
   flex-direction: column;
-  gap: 60px;
-  padding: 0 0 20px 0;
-}
-.conta-content{
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-  background-color: white;
-  border-radius: 20px;
-  box-shadow: -2px 2px 11px rgba(0, 0, 0, 0.2); 
-  padding: 40px;
-}
-.conta-content-title{
-  color: rgb(26, 26, 64)
-}
-.conta-content-form{
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-  width: 100%;
-}
-.conta-content-form-item{
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 100%;
-}
-.conta-content-form-item label{
-  color: rgba(119, 119, 119, 0.6);
-  font-size: 14px;
-  font-weight: bold;
-}
-.conta-content-form-password {
-  display: flex;
-  gap: 20px;
-}
-.conta-content-form-input{
-  display: flex;
-  flex-direction: row;
-  width: 100%; 
-  gap: 10px; 
-}
-.conta-content-form-input-icon{
-  color: rgba(119, 119, 119, 0.6);
-  font-size: 20px;
-}
-.conta-content-form-input input{
-  border: none;
-  border-bottom: 1px solid rgba(119, 119, 119, 0.6);
-  width: 100%;
-}
-.conta-content-form-button {
-  background-color: rgb(26, 26, 64);
-  display: flex;
-  padding: 10px 20px;
-  border-radius: 20px;
-  box-shadow: -2px 2px 11px rgba(0, 0, 0, 0.2);
-  color: white;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  font-size: 15px;
-  width: 100%;
-  margin: auto;
-  cursor: pointer;
-}
-.conta-content-form-button:hover {
-  background-color: rgb(26, 26, 64, 0.8);
+  gap: 1.75rem;
+  font-family: var(--amc-font);
 }
 
-.conta-select-input {
+.conta-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 980px;
   width: 100%;
+  margin: 0 auto;
+}
+
+/* --- BANNER RESUMO DO PERFIL (TOPO) --- */
+.conta-hero-card {
+  background: linear-gradient(135deg, #1a1a40 0%, #26265e 100%);
+  border-radius: 16px;
+  padding: 1.5rem 2rem;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  box-shadow: 0 8px 24px rgba(26, 26, 64, 0.16);
+  position: relative;
+  overflow: hidden;
+}
+
+.conta-hero-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background-color: #fcc019;
+}
+
+.conta-hero-esquerda {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.conta-hero-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 3px solid #fcc019;
+  background-color: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #fcc019;
+}
+
+.conta-hero-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.conta-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.conta-hero-nome {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conta-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.conta-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(252, 192, 25, 0.18);
+  color: #fcc019;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.conta-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.conta-hero-link:hover {
+  background-color: #fcc019;
+  border-color: #fcc019;
+  color: #1a1a40;
+}
+
+/* --- CARDS DE FORMULÁRIO --- */
+.conta-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  padding: 2rem;
+}
+
+.conta-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.conta-content-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1a1a40;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.conta-content-subtitle {
+  margin: 0;
+  font-size: 0.87rem;
+  color: #64748b;
+}
+
+/* --- ALERTAS INLINE --- */
+.conta-alerta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.conta-alerta-conteudo {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.conta-alerta.sucesso {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.conta-alerta.erro {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.conta-alerta-fechar {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.2rem;
+  display: flex;
+  align-items: center;
+  opacity: 0.7;
+}
+
+.conta-alerta-fechar:hover {
+  opacity: 1;
+}
+
+/* --- BLOCO DE FOTO DE PERFIL --- */
+.conta-avatar-box {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.conta-avatar-wrapper {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.conta-avatar-circulo {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1a1a40, #313173);
+  border: 3px solid #1a1a40;
+  box-shadow: 0 0 0 3px #fcc019;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 2.3rem;
+  font-weight: 700;
+}
+
+.conta-avatar-circulo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.conta-avatar-camera-btn {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #1a1a40;
+  color: #fcc019;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.conta-avatar-camera-btn:hover {
+  transform: scale(1.06);
+  background-color: #272760;
+}
+
+.conta-avatar-detalhes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.conta-avatar-titulo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.conta-avatar-titulo {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.conta-avatar-status {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+}
+
+.conta-avatar-status.atual {
+  background-color: #e0e7ff;
+  color: #3730a3;
+}
+
+.conta-avatar-status.pendente {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.conta-avatar-status.removida {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.conta-avatar-status.vazia {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.conta-avatar-dica {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.conta-avatar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.15rem;
+}
+
+.conta-btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #1a1a40;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.conta-btn-secundario:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.conta-btn-perigo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #fecaca;
+  background-color: #ffffff;
+  color: #b91c1c;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.conta-btn-perigo:hover {
+  background-color: #fef2f2;
+  border-color: #f87171;
+}
+
+/* --- FORMULÁRIO E CAMPOS --- */
+.conta-content-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.conta-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.conta-content-form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.conta-content-form-item label {
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.conta-content-form-input {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+.conta-content-form-input:focus-within {
+  border-color: #1a1a40;
+  box-shadow: 0 0 0 3px rgba(26, 26, 64, 0.1);
+}
+
+.conta-content-form-input-icon {
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.conta-content-form-input input,
+.conta-content-form-input select,
+.conta-content-form-input textarea {
   border: none;
   outline: none;
   background: transparent;
-  font-size: inherit;
-  color: inherit;
+  width: 100%;
+  font-size: 0.93rem;
+  color: #0f172a;
+  font-family: inherit;
+}
+
+.conta-content-form-input input::placeholder,
+.conta-content-form-input textarea::placeholder {
+  color: #94a3b8;
+}
+
+.conta-textarea-wrapper {
+  align-items: flex-start;
+  padding-top: 0.75rem;
+}
+
+.conta-textarea-wrapper textarea {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.conta-select-input {
   cursor: pointer;
-  padding-right: 8px;
 }
 
 .conta-input-prefix-wrapper {
@@ -88,11 +470,162 @@
 }
 
 .conta-input-prefix {
+  font-size: 0.86rem;
   font-weight: 600;
-  color: #374151;
+  color: #475569;
   white-space: nowrap;
   user-select: none;
-  margin-right: 6px;
-  padding-right: 8px;
-  border-right: 1px solid #d1d5db;
+  padding-right: 0.6rem;
+  border-right: 1px solid #cbd5e1;
+}
+
+.conta-olho-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0.15rem;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.conta-olho-btn:hover {
+  color: #1a1a40;
+}
+
+.conta-campo-rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+/* --- SEÇÃO DE SEGURANÇA / SENHA --- */
+.conta-secao-divisor {
+  margin-top: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.conta-secao-subtitulo {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1a40;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.conta-secao-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.conta-senha-regras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.79rem;
+}
+
+.conta-senha-regra {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #64748b;
+}
+
+.conta-senha-regra.ok {
+  color: #059669;
+  font-weight: 600;
+}
+
+/* --- BOTÃO PRINCIPAL --- */
+.conta-acoes-rodape {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.5rem;
+}
+
+.conta-content-form-button {
+  background-color: #1a1a40;
+  color: #ffffff;
+  border: none;
+  padding: 0.78rem 1.75rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(26, 26, 64, 0.2);
+  transition: background-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+}
+
+.conta-content-form-button:hover:not(:disabled) {
+  background-color: #25255a;
+  box-shadow: 0 6px 16px rgba(26, 26, 64, 0.28);
+  transform: translateY(-1px);
+}
+
+.conta-content-form-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* --- LOADING --- */
+.conta-loading {
+  padding: 2.5rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.92rem;
+}
+
+/* --- RESPONSIVIDADE --- */
+@media (max-width: 768px) {
+  .conta-pagina {
+    padding: 1rem;
+  }
+
+  .conta-content {
+    padding: 1.35rem;
+  }
+
+  .conta-hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.25rem;
+  }
+
+  .conta-avatar-box {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .conta-avatar-titulo-row,
+  .conta-avatar-acoes {
+    justify-content: center;
+  }
+
+  .conta-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .conta-content-form-button {
+    width: 100%;
+  }
 }

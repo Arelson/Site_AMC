@@ -62,11 +62,11 @@ export const uploadPdf = multer({
   limits: { fileSize: 10 * MB },
 });
 
-// --- Avatares ---
+// --- Avatares (mantidos em memória para validação de magic bytes e otimização WebP via sharp) ---
 export const uploadAvatar = multer({
-  storage: makeStorage(() => path.join(uploadsRoot, 'images', 'avatars'), 'avatar'),
+  storage: multer.memoryStorage(),
   fileFilter: makeFilter(IMAGE_MIMES, 'Envie uma imagem JPG, PNG, WEBP ou GIF.'),
-  limits: { fileSize: 5 * MB },
+  limits: { fileSize: 5 * MB, files: 1 },
 });
 
 // --- Notícias (banner + PDF) ---

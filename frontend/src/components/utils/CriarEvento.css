@@ -1,12 +1,12 @@
+/* Editor de Eventos — Padrão Institucional AMC */
 .postagem-container {
-  background-color: #f8fafc;
-  min-height: 100vh;
-  padding: 30px 20px;
-  font-family: sans-serif;
+  background-color: transparent;
+  padding: 0;
+  font-family: var(--amc-font);
 }
 
 .conteudo-principal {
-  max-width: 1000px;
+  max-width: 1040px;
   margin: 0 auto;
 }
 
@@ -14,89 +14,100 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-bottom: 20px;
 }
 
 .header-esquerda {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
 .btn-voltar-seta {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: none;
-  border: 1px solid #cbd5e1;
+  background: var(--amc-surface);
+  border: 1px solid var(--amc-border-strong);
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: var(--amc-radius-sm);
   cursor: pointer;
-  color: #475569;
-  font-weight: 500;
-  transition: all 0.2s;
+  color: var(--amc-navy);
+  font-weight: 600;
+  font-size: 0.88rem;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .btn-voltar-seta:hover {
-  background-color: #f1f5f9;
-  color: #1e293b;
+  background-color: var(--amc-surface-subtle);
+  border-color: var(--amc-navy);
 }
 
 .header-postagem h1 {
-  font-size: 1.6rem;
-  color: #1a1a40;
-  font-weight: 700;
+  font-size: 1.45rem;
+  color: var(--amc-navy);
+  font-weight: 800;
 }
 
 .btn-publicar {
-  background-color: #16a34a;
-  color: white;
+  background-color: var(--amc-navy);
+  color: #ffffff;
   border: none;
   padding: 10px 22px;
-  border-radius: 6px;
-  font-weight: bold;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s;
+  box-shadow: 0 4px 12px rgba(26, 26, 64, 0.18);
+  transition: background-color 0.18s ease, transform 0.14s ease;
 }
 
-.btn-publicar:hover {
-  background-color: #15803d;
+.btn-publicar:hover:not(:disabled) {
+  background-color: var(--amc-navy-hover);
+  transform: translateY(-1px);
 }
 
 .card-editor {
-  background: white;
-  border-radius: 8px;
-  padding: 25px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  background: var(--amc-surface);
+  border: 1px solid var(--amc-border);
+  border-radius: var(--amc-radius-lg);
+  padding: 28px;
+  box-shadow: var(--amc-shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .input-titulo {
   width: 100%;
   border: none;
-  border-bottom: 2px solid #e2e8f0;
-  font-size: 1.8rem;
-  font-weight: 700;
-  padding: 10px 0;
+  border-bottom: 2px solid var(--amc-border);
+  font-size: 1.7rem;
+  font-weight: 800;
+  padding: 8px 0 12px 0;
   outline: none;
-  color: #1e293b;
+  color: var(--amc-navy);
+  transition: border-color 0.18s ease;
 }
 
 .input-titulo:focus {
-  border-bottom-color: #1a1a40;
+  border-bottom-color: var(--amc-navy);
 }
 
 .opcoes-extras {
   display: flex;
   gap: 12px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .grid-inputs {
   display: grid;
   grid-template-columns: 1fr 2fr;
+  gap: 16px;
 }
 
 .input-group-field {
@@ -106,66 +117,74 @@
 }
 
 .input-group-field label {
-  font-size: 0.8rem;
-  font-weight: bold;
-  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.input-extra {
+.input-extra,
+.input-extra-select {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  border: 1px solid var(--amc-border-strong);
+  border-radius: 10px;
   outline: none;
-  font-size: 0.95rem;
-}
-
-.input-extra:focus, .input-extra-select:focus {
-  border-color: #1a1a40;
+  font-size: 0.93rem;
+  font-family: inherit;
+  color: var(--amc-text);
+  background-color: var(--amc-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input-extra-select {
-  padding: 10px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  outline: none;
-  background-color: white;
-  font-size: 0.95rem;
   font-weight: 600;
-  color: #1e293b;
+  cursor: pointer;
+}
+
+.input-extra:focus,
+.input-extra-select:focus {
+  border-color: var(--amc-navy);
+  box-shadow: var(--amc-focus-ring);
 }
 
 .btn-upload-banner {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  background-color: var(--amc-surface);
+  border: 1px solid var(--amc-border-strong);
   padding: 10px 16px;
-  border-radius: 6px;
+  border-radius: 10px;
   white-space: nowrap;
   cursor: pointer;
-  font-weight: 500;
-  color: #475569;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--amc-navy);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-upload-banner:hover {
-  background-color: #e2e8f0;
+  background-color: var(--amc-navy-soft);
+  border-color: var(--amc-navy);
 }
 
-/* --- Estruturação do Container Tiptap --- */
 .tiptap-wrapper {
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1px solid var(--amc-border-strong);
+  border-radius: var(--amc-radius-md);
   overflow: hidden;
-  margin-top: 10px;
+  margin-top: 6px;
+}
+
+.tiptap-wrapper:focus-within {
+  border-color: var(--amc-navy);
 }
 
 .toolbar {
-  background-color: #f8fafc;
-  border-bottom: 1px solid #cbd5e1;
-  padding: 8px;
+  background-color: var(--amc-surface-subtle);
+  border-bottom: 1px solid var(--amc-border);
+  padding: 8px 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -180,17 +199,17 @@
 .toolbar-divider {
   width: 1px;
   height: 22px;
-  background-color: #cbd5e1;
+  background-color: var(--amc-border-strong);
   margin: 0 4px;
 }
 
 .toolbar button {
   background: none;
   border: none;
-  padding: 6px;
-  border-radius: 4px;
+  padding: 7px;
+  border-radius: 6px;
   cursor: pointer;
-  color: #475569;
+  color: var(--amc-text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -198,53 +217,51 @@
 
 .toolbar button:hover {
   background-color: #e2e8f0;
-  color: #1e293b;
+  color: var(--amc-navy);
 }
 
 .toolbar button.is-active {
-  background-color: #e2e8f0;
-  color: #1a1a40;
-  font-weight: bold;
+  background-color: var(--amc-navy-soft);
+  color: var(--amc-navy);
+  font-weight: 700;
 }
 
 .toolbar-select {
-  border: 1px solid #cbd5e1;
-  background: white;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 0.85rem;
+  border: 1px solid var(--amc-border-strong);
+  background: var(--amc-surface);
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 0.84rem;
   outline: none;
 }
 
-/* Área de escrita do Tiptap */
 .tiptap-editor-area {
   padding: 20px;
-  min-height: 350px;
+  min-height: 340px;
   max-height: 600px;
   overflow-y: auto;
-  background: white;
+  background: var(--amc-surface);
   outline: none;
 }
 
 .tiptap-editor-area .ProseMirror {
-  min-height: 320px;
+  min-height: 310px;
   outline: none;
 }
 
-/* Estilizações internas geradas pelo editor HTML */
 .ProseMirror p {
   margin-bottom: 12px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-.ProseMirror h1 { font-size: 1.8rem; margin: 15px 0 10px 0; }
-.ProseMirror h2 { font-size: 1.5rem; margin: 15px 0 10px 0; }
-.ProseMirror h3 { font-size: 1.2rem; margin: 15px 0 10px 0; }
+.ProseMirror h1 { font-size: 1.75rem; margin: 15px 0 10px 0; color: var(--amc-navy); }
+.ProseMirror h2 { font-size: 1.45rem; margin: 15px 0 10px 0; color: var(--amc-navy); }
+.ProseMirror h3 { font-size: 1.2rem; margin: 15px 0 10px 0; color: var(--amc-navy); }
 
 .ProseMirror blockquote {
-  border-left: 4px solid #1a1a40;
+  border-left: 4px solid var(--amc-gold);
   padding-left: 15px;
-  color: #64748b;
+  color: var(--amc-text-secondary);
   font-style: italic;
   margin: 15px 0;
 }
@@ -253,10 +270,20 @@
   background-color: #1e293b;
   color: #f8fafc;
   padding: 14px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-family: monospace;
   overflow-x: auto;
 }
 
 .ProseMirror ul { list-style-type: disc; padding-left: 20px; }
 .ProseMirror ol { list-style-type: decimal; padding-left: 20px; }
+
+@media (max-width: 760px) {
+  .grid-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .card-editor {
+    padding: 18px;
+  }
+}

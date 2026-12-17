@@ -45,20 +45,24 @@ export default function DashboardAdminBody() {
 
         if (response.ok) {
           const dados = await response.json();
-
-          setNome(dados.nome)
-
-          if (dados.avatarUrl) {
-            setAvatarUrl(dados.avatarUrl);
-          }
+          setNome(dados.name || '');
+          setAvatarUrl(dados.avatarUrl || '');
         }
       } catch (error) {
         console.error("Erro ao buscar a foto do usuario.", error);
       }
     };
 
+    const handleAccountUpdated = (e) => {
+      const updated = e.detail || {};
+      if (updated.name !== undefined) setNome(updated.name || '');
+      if (updated.avatarUrl !== undefined) setAvatarUrl(updated.avatarUrl || '');
+    };
+
     dadosAdmin();
-  });
+    window.addEventListener('amc:account-updated', handleAccountUpdated);
+    return () => window.removeEventListener('amc:account-updated', handleAccountUpdated);
+  }, []);
 
   return (
     <div className="dashboard-adm-container">
@@ -70,7 +74,7 @@ export default function DashboardAdminBody() {
             ) : (nome ? nome.charAt(0).toUpperCase() : '👤')}
           </div>
           <div className='dashboard-adm-aside-title-content'>
-            <strong className='dashboard-adm-aside-title-content-name'>Administrador AMC</strong>
+            <strong className='dashboard-adm-aside-title-content-name'>{nome || 'Administrador AMC'}</strong>
             <span>ADMINISTRADOR</span>
           </div>
         </div>

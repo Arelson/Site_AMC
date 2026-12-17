@@ -1,13 +1,12 @@
 /* src/pages/VisaoGeral.css */
 
 .visao-geral {
-  padding: 2rem;
-  background-color: #f8fafc;
-  min-height: 100vh;
+  padding: 0;
+  background-color: transparent;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  font-family: 'Inter', system-ui, sans-serif;
+  gap: 1.75rem;
+  font-family: var(--amc-font);
 }
 
 /* --- CARDS DO TOPO --- */
