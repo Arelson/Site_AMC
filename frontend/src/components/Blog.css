@@ -1,166 +1,451 @@
+/* Sistema Visual Unificado dos Feeds (Blog, Artigos e Revistas) — Padrão AMC */
+
 .feed-blog-container {
-  max-width: 1200px;
-  margin: 40px auto;
-  padding: 0 20px;
-  font-family: 'Inter', sans-serif;
-}
-.feed-blog-header {
-  margin-bottom: 30px;
-}
-.feed-blog-header h2 {
-  font-size: 28px;
-  color: #1a1a40;
-  margin-bottom: 8px;
-  font-weight: 700;
-}
-.linha-decorativa {
   width: 100%;
-  height: 1px;
-  background-color: #e2e8f0;
+  margin: 0;
+  padding: 0;
+  font-family: var(--amc-font, 'Inter', system-ui, sans-serif);
 }
+
+/* --- CABEÇALHO DO FEED --- */
+.feed-blog-header {
+  margin-bottom: 22px;
+}
+
+.feed-header-topo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.feed-blog-header h2 {
+  font-size: 1.75rem;
+  color: #1a1a40;
+  margin: 0 0 4px 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.feed-subtitulo {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.feed-contador-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: rgba(26, 26, 64, 0.08);
+  color: #1a1a40;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.linha-decorativa {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background-color: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.linha-decorativa::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 100%;
+  background-color: #fcc019;
+}
+
+/* --- GRID RESPONSIVO DE CARDS --- */
 .feed-blog-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 30px;
-  margin-bottom: 50px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 24px;
+  margin-bottom: 36px;
 }
+
+/* --- CARD PADRÃO --- */
 .blog-card {
   background-color: #ffffff;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-  border: 1px solid #f1f5f9;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
+
+.blog-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(26, 26, 64, 0.11);
+  border-color: #cbd5e1;
+}
+
 .blog-card-banner {
   position: relative;
   width: 100%;
-  height: 210px;
+  height: 196px;
+  background-color: #f1f5f9;
+  overflow: hidden;
 }
+
 .blog-card-banner img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
 }
+
+.blog-card:hover .blog-card-banner img {
+  transform: scale(1.04);
+}
+
+/* Placeholder institucional quando o item não tem imagem ou falha ao carregar */
+.feed-banner-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #1a1a40 0%, #2a2a68 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 16px;
+  text-align: center;
+}
+
+.feed-banner-placeholder svg {
+  color: #fcc019;
+}
+
+.feed-banner-placeholder span {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Badge sobre o banner */
+.feed-card-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: rgba(26, 26, 64, 0.9);
+  color: #ffffff;
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+
+.feed-card-badge.ojs {
+  background-color: rgba(26, 26, 64, 0.94);
+  color: #fcc019;
+  border: 1px solid rgba(252, 192, 25, 0.55);
+}
+
+.feed-card-badge.pdf {
+  background-color: rgba(26, 26, 64, 0.9);
+  color: #ffffff;
+}
+
+/* --- CORPO DO CARD --- */
 .blog-card-body {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  flex-grow: 1;
+  gap: 12px;
+  flex: 1;
 }
+
 .blog-author-area {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 15px;
+  min-width: 0;
 }
+
 .blog-avatar-fake {
-  width: 36px;
-  height: 36px;
-  background-color: #e2e8f0;
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, #1a1a40, #313173);
   border-radius: 50%;
+  border: 2px solid rgba(252, 192, 25, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  color: #4a5568;
-  font-size: 14px;
+  font-weight: 800;
+  color: #fcc019;
+  font-size: 0.88rem;
+  flex-shrink: 0;
+  overflow: hidden;
 }
+
+.autor-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .blog-author-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  gap: 1px;
 }
+
 .lbl-publicado {
-  font-size: 10px;
-  color: #718096;
-  font-weight: 600;
-}
-.blog-author-name {
-  font-size: 13px;
+  font-size: 0.66rem;
+  color: #64748b;
   font-weight: 700;
-  color: #2d3748;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
-.blog-date {
+
+.blog-author-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blog-meta-row {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.blog-date {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: #a0aec0;
-  margin-bottom: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
 }
-.blog-card-title {
-  font-size: 18px;
-  color: #1a1a40;
+
+.blog-meta-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.72rem;
   font-weight: 700;
-  line-height: 1.4;
-  margin-bottom: 10px;
-  min-height: 50px;
 }
+
+.blog-meta-tag.ojs {
+  background-color: rgba(252, 192, 25, 0.2);
+  color: #854d0e;
+}
+
+.blog-card-title {
+  margin: 0;
+  font-size: 1.08rem;
+  color: #1a1a40;
+  font-weight: 800;
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.76em;
+}
+
 .blog-card-excerpt {
-  font-size: 14px;
-  color: #718096;
-  line-height: 1.5;
-  margin-bottom: 20px;
-  flex-grow: 1;
+  margin: 0;
+  font-size: 0.87rem;
+  color: #64748b;
+  line-height: 1.55;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
+
 .btn-ver-postagem {
   width: 100%;
-  background: transparent;
+  margin-top: 6px;
+  background-color: transparent;
   border: 1.5px solid #1a1a40;
   color: #1a1a40;
-  padding: 10px 0;
-  border-radius: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 0.78rem;
   cursor: pointer;
-  letter-spacing: 0.5px;
-  transition: all 0.2s ease;
-  display: flex;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
 }
-.btn-ver-postagem:hover {
+
+.btn-ver-postagem:hover,
+.blog-card:hover .btn-ver-postagem {
   background-color: #1a1a40;
   color: #ffffff;
 }
-.blog-pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-}
-.pagination-arrow, .pagination-number {
-  background: #ffffff;
+
+/* --- SKELETON DE CARREGAMENTO --- */
+.feed-skeleton-card {
+  background-color: #ffffff;
   border: 1px solid #e2e8f0;
-  color: #4a5568;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.feed-skeleton-banner {
+  height: 196px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: feedShimmer 1.4s infinite;
+}
+
+.feed-skeleton-body {
+  padding: 20px;
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feed-skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background-color: #e2e8f0;
+}
+
+.feed-skeleton-line.titulo {
+  height: 18px;
+  width: 88%;
+}
+
+.feed-skeleton-line.curta {
+  width: 58%;
+}
+
+@keyframes feedShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* --- ESTADO VAZIO UNIFICADO --- */
+.feed-estado-vazio {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 10px;
+  margin-bottom: 36px;
+}
+
+.feed-vazio-icone {
+  color: #94a3b8;
+}
+
+.feed-estado-vazio h3 {
+  margin: 4px 0 0 0;
+  font-size: 1.12rem;
+  color: #1a1a40;
+  font-weight: 800;
+}
+
+.feed-estado-vazio p {
+  margin: 0;
+  max-width: 460px;
+  font-size: 0.9rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.feed-vazio-acoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
   justify-content: center;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  transition: all 0.2s ease;
 }
-.pagination-arrow:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.pagination-number.active {
+
+.feed-btn-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 9px;
+  border: 1px solid #1a1a40;
   background-color: #1a1a40;
   color: #ffffff;
-  border-color: #1a1a40;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
-.pagination-number:hover:not(.active), .pagination-arrow:hover:not(:disabled) {
-  border-color: #1a1a40;
+
+.feed-btn-acao:hover {
+  background-color: #25255a;
+}
+
+.feed-btn-acao.secundario {
+  background-color: #ffffff;
   color: #1a1a40;
 }
+
+.feed-btn-acao.secundario:hover {
+  background-color: #f1f5f9;
+}
+
+.loading-blog,
 .loading-vlog {
   text-align: center;
-  padding: 100px;
-  font-size: 18px;
-  color: #718096;
+  padding: 60px 20px;
+  font-size: 0.95rem;
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .feed-blog-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .feed-blog-header h2 {
+    font-size: 1.45rem;
+  }
 }

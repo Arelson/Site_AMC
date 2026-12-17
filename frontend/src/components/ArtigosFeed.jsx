@@ -1,11 +1,131 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, FileText } from 'lucide-react'; 
+import { Calendar, FileText, ArrowRight, ExternalLink, BookMarked } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import './Blog.css'; // Reutilizamos o CSS do Blog para manter o padrão visual!
+import './Blog.css';
 import BarraPesquisaFiltros from './layouts/BarraPesquisaFiltros';
 import Paginacao from './layouts/Paginacao';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+const FILTROS_ORIGEM = [
+  { value: 'TODOS', label: 'Todos' },
+  { value: 'AMC', label: 'Portal AMC' },
+  { value: 'OJS', label: 'Revista OJS' },
+];
+
+const limitarResumo = (texto, maxLength = 135) => {
+  if (!texto) return 'Acesse o artigo completo para conferir o resumo e o conteúdo científico.';
+  return texto.length > maxLength ? `${texto.substring(0, maxLength)}...` : texto;
+};
+
+const formatarData = (dataString) => {
+  if (!dataString) return '';
+  const data = new Date(dataString);
+  if (Number.isNaN(data.getTime())) return '';
+  return data.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+function ArtigoCard({ artigo }) {
+  const [capaErro, setCapaErro] = useState(false);
+  const [avatarErro, setAvatarErro] = useState(false);
+
+  const ehOjs = artigo.source === 'ojs';
+  const coverUrl = artigo.coverImage
+    ? ehOjs || artigo.coverImage.startsWith('http')
+      ? artigo.coverImage
+      : `${apiURL}${artigo.coverImage}`
+    : '';
+  const avatarUrl = artigo.author?.avatarUrl
+    ? artigo.author.avatarUrl.startsWith('http')
+      ? artigo.author.avatarUrl
+      : `${apiURL}${artigo.author.avatarUrl}`
+    : '';
+  const nomeAutor = artigo.author?.name || 'Autor Desconhecido';
+  const dataFormatada = formatarData(artigo.createdAt);
+
+  return (
+    <article className="blog-card">
+      <div className="blog-card-banner">
+        {coverUrl && !capaErro ? (
+          <img
+            src={coverUrl}
+            alt={artigo.title}
+            loading="lazy"
+            onError={() => setCapaErro(true)}
+          />
+        ) : (
+          <div className="feed-banner-placeholder">
+            {ehOjs ? <BookMarked size={34} /> : <FileText size={34} />}
+            <span>{ehOjs ? 'Revista OJS' : 'Artigo Científico'}</span>
+          </div>
+        )}
+
+        <span className={`feed-card-badge ${ehOjs ? 'ojs' : 'pdf'}`}>
+          {ehOjs ? 'Revista OJS' : 'Artigo AMC'}
+        </span>
+      </div>
+
+      <div className="blog-card-body">
+        <div className="blog-author-area">
+          <div className="blog-avatar-fake">
+            {avatarUrl && !avatarErro ? (
+              <img
+                className="autor-avatar-img"
+                src={avatarUrl}
+                alt={nomeAutor}
+                onError={() => setAvatarErro(true)}
+              />
+            ) : (
+              nomeAutor.charAt(0).toUpperCase()
+            )}
+          </div>
+          <div className="blog-author-info">
+            <span className="lbl-publicado">{ehOjs ? 'Revista AMC' : 'Pesquisador'}</span>
+            <span className="blog-author-name">
+              {ehOjs ? nomeAutor : `Dr(a). ${nomeAutor}`}
+            </span>
+          </div>
+        </div>
+
+        <div className="blog-meta-row">
+          {dataFormatada && (
+            <span className="blog-date">
+              <Calendar size={14} />
+              {dataFormatada}
+            </span>
+          )}
+          <span className={`blog-meta-tag ${ehOjs ? 'ojs' : ''}`}>
+            <FileText size={13} />
+            {ehOjs ? 'OJS' : 'PDF'}
+          </span>
+        </div>
+
+        <h3 className="blog-card-title">{artigo.title}</h3>
+
+        <p className="blog-card-excerpt">{limitarResumo(artigo.abstract)}</p>
+
+        {ehOjs ? (
+          <a
+            href={artigo.externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-ver-postagem"
+          >
+            LER NA REVISTA <ExternalLink size={14} />
+          </a>
+        ) : (
+          <Link to={`/artigo/${artigo.id}`} className="btn-ver-postagem">
+            ACESSAR DOCUMENTO <ArrowRight size={14} />
+          </Link>
+        )}
+      </div>
+    </article>
+  );
+}
 
 export default function ArtigosFeed() {
   const [artigos, setArtigos] = useState([]);
@@ -13,20 +133,22 @@ export default function ArtigosFeed() {
   const [totalPaginas, setTotalPaginas] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  // Estados de Busca
   const [busca, setBusca] = useState('');
   const [buscaAplicada, setBuscaAplicada] = useState('');
+  const [origemFiltro, setOrigemFiltro] = useState('TODOS');
 
   useEffect(() => {
+    let ativo = true;
+
     const fetchFeedArtigos = async () => {
-      setLoading(true);
       try {
-        // 👇 IMPORTANTE: Certifique-se de que essa rota existe no seu backend!
-        const q = encodeURIComponent(buscaAplicada);
+        const q = encodeURIComponent(buscaAplicada.trim());
         const [respLocal, respOjs] = await Promise.allSettled([
           fetch(`${apiURL}/api/article/reader?page=${paginaAtual}&search=${q}`),
           fetch(`${apiURL}/api/ojs/articles?search=${q}`),
         ]);
+
+        if (!ativo) return;
 
         let locais = [];
         if (respLocal.status === 'fulfilled' && respLocal.value.ok) {
@@ -35,7 +157,6 @@ export default function ArtigosFeed() {
           setTotalPaginas(data.totalPaginas || 1);
         }
 
-        // Artigos publicados na revista (PKP OJS) aparecem junto, na 1ª página
         let ojs = [];
         if (paginaAtual === 1 && respOjs.status === 'fulfilled' && respOjs.value.ok) {
           const data = await respOjs.value.json();
@@ -45,134 +166,139 @@ export default function ArtigosFeed() {
         const dataDe = (a) => new Date(a.createdAt || 0).getTime();
         setArtigos([...ojs, ...locais].sort((a, b) => dataDe(b) - dataDe(a)));
       } catch (error) {
-        console.error("Erro ao buscar feed de artigos:", error);
+        if (!ativo) return;
+        console.error('Erro ao buscar feed de artigos:', error);
+        setArtigos([]);
       } finally {
-        setLoading(false);
+        if (ativo) setLoading(false);
       }
     };
+
     fetchFeedArtigos();
+    return () => {
+      ativo = false;
+    };
   }, [paginaAtual, buscaAplicada]);
-
-  // Artigos não usam HTML no resumo, então é só cortar o texto normalmente
-  const limitarResumo = (texto, maxLength = 120) => {
-    if (!texto) return 'Sem resumo disponível.';
-    return texto.length > maxLength ? texto.substring(0, maxLength) + '...' : texto;
-  };
-
-  const formatarData = (dataString) => {
-    if (!dataString) return '';
-    const data = new Date(dataString);
-    return data.toLocaleDateString('pt-BR');
-  };
 
   const lidarComTeclaBusca = (e) => {
     if (e.key === 'Enter') {
+      setLoading(true);
       setBuscaAplicada(busca);
       setPaginaAtual(1);
     }
   };
 
-  if (loading) {
-    return <div className='loading-blog'>Carregando biblioteca de artigos...</div>;
-  }
+  const handleLimparBusca = () => {
+    setBusca('');
+    if (buscaAplicada) {
+      setLoading(true);
+      setBuscaAplicada('');
+      setPaginaAtual(1);
+    }
+  };
+
+  const handleMudarPagina = (novaPagina) => {
+    setLoading(true);
+    setPaginaAtual(novaPagina);
+  };
+
+  const artigosVisiveis = artigos.filter((a) => {
+    if (origemFiltro === 'OJS') return a.source === 'ojs';
+    if (origemFiltro === 'AMC') return a.source !== 'ojs';
+    return true;
+  });
 
   const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
 
   return (
-    <div className='feed-blog-container'>
-      <div className='feed-blog-header'>
-        <h2>Portal de Artigos Científicos</h2>
-        <div className='linha-decorativa'></div>
+    <div className="feed-blog-container">
+      <div className="feed-blog-header">
+        <div className="feed-header-topo">
+          <div>
+            <h2>Portal de Artigos Científicos</h2>
+            <p className="feed-subtitulo">
+              Produções científicas em PDF da Academia e artigos publicados nas revistas PKP OJS.
+            </p>
+          </div>
+          {!loading && (
+            <span className="feed-contador-pill">
+              {artigosVisiveis.length}{' '}
+              {artigosVisiveis.length === 1 ? 'artigo exibido' : 'artigos exibidos'}
+            </span>
+          )}
+        </div>
+        <div className="linha-decorativa" />
       </div>
 
       <BarraPesquisaFiltros
         busca={busca}
         onBuscaChange={setBusca}
         onKeyDown={lidarComTeclaBusca}
-        placeholder="Pesquisar artigos por título, autor ou palavra-chave..."
-        ariaLabel='Pesquisar Artigo'
-
+        onLimparBusca={handleLimparBusca}
+        placeholder="Pesquisar artigos por título, autor ou palavra-chave e pressionar Enter..."
+        ariaLabel="Pesquisar Artigo"
+        categorias={FILTROS_ORIGEM}
+        categoriaAtiva={origemFiltro}
+        onCategoriaChange={setOrigemFiltro}
       />
 
-      {/* Reutilizamos o grid e cards do Blog */}
-      <div className='feed-blog-grid'>
-        {artigos.map((artigo) => (
-          <div key={artigo.id} className='blog-card'>
-            <div className='blog-card-banner'>
-              {/* Usa a capa gerada ou o fallback padrão */}
-              <img
-                src={artigo.coverImage ? (artigo.source === 'ojs' ? artigo.coverImage : `${apiURL}${artigo.coverImage}`) : 'https://placehold.co/400x220/e2e8f0/1a1a40?text=ARTIGO+CIENT%C3%8DFICO'} 
-                alt={artigo.title}
-                onError={(e) => {
-                  e.target.onerror = null; 
-                  e.target.src = 'https://placehold.co/400x220/e2e8f0/1a1a40?text=ARTIGO+CIENT%C3%8DFICO';
+      {loading ? (
+        <div className="feed-blog-grid">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="feed-skeleton-card">
+              <div className="feed-skeleton-banner" />
+              <div className="feed-skeleton-body">
+                <div className="feed-skeleton-line curta" />
+                <div className="feed-skeleton-line titulo" />
+                <div className="feed-skeleton-line" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : artigosVisiveis.length === 0 ? (
+        <div className="feed-estado-vazio">
+          <FileText size={42} className="feed-vazio-icone" />
+          <h3>
+            {buscaAplicada || origemFiltro !== 'TODOS'
+              ? 'Nenhum artigo encontrado para os filtros aplicados'
+              : 'Nenhum artigo científico publicado no momento'}
+          </h3>
+          <p>
+            {buscaAplicada || origemFiltro !== 'TODOS'
+              ? 'Tente outro termo de pesquisa ou selecione "Todos" no filtro de origem.'
+              : 'Os artigos enviados pelos pesquisadores e publicados no OJS aparecerão aqui.'}
+          </p>
+          {(buscaAplicada || origemFiltro !== 'TODOS') && (
+            <div className="feed-vazio-acoes">
+              <button
+                type="button"
+                className="feed-btn-acao"
+                onClick={() => {
+                  setOrigemFiltro('TODOS');
+                  handleLimparBusca();
                 }}
-              />
+              >
+                Limpar filtros
+              </button>
             </div>
-            
-            <div className='blog-card-body'>
-              <div className='blog-author-area'>
-                <div className='blog-avatar-fake'>
-                  {artigo.author?.avatarUrl ? (
-                    <img className="autor-avatar-img" src={`${apiURL}${artigo.author?.avatarUrl}`
-                } alt={artigo.author?.name } />
-                  ) : ((artigo.author?.name || '?').charAt(0).toUpperCase())}
-                </div>
-                <div className='blog-author-info'>
-                  <span className='lbl-publicado'>{artigo.source === 'ojs' ? 'REVISTA AMC' : 'PESQUISADOR'}</span>
-                  <span className='blog-author-name'>{artigo.source === 'ojs' ? '' : 'Dr(a). '}{artigo.author?.name || 'Autor Desconhecido'}</span>
-                </div>
-              </div>
-
-              <div className='blog-date' style={{ display: 'flex', gap: '15px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <Calendar size={14} />
-                  <span>{formatarData(artigo.createdAt)}</span>
-                </div>
-                {/* Ícone extra para mostrar que é um PDF */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#0056b3' }}>
-                  <FileText size={14} />
-                  <span style={{ fontSize: '12px', fontWeight: 'bold' }}>PDF</span>
-                </div>
-              </div>
-
-              <h3 className='blog-card-title' style={{ fontSize: '1.1rem' }}>{artigo.title}</h3>
-
-              <p className='blog-card-excerpt'>
-                {limitarResumo(artigo.abstract)}
-              </p>
-              
-              {/* Link direcionando para a rota de Leitor de Artigo */}
-              {artigo.source === 'ojs' ? (
-                <a
-                  href={artigo.externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className='btn-ver-postagem'
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  LER NA REVISTA
-                </a>
-              ) : (
-                <Link
-                  to={`/artigo/${artigo.id}`}
-                  className='btn-ver-postagem'
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  ACESSAR DOCUMENTO
-                </Link>
-              )}
-            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="feed-blog-grid">
+            {artigosVisiveis.map((artigo) => (
+              <ArtigoCard key={artigo.id} artigo={artigo} />
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Paginação Idêntica à do Blog */}
-      <Paginacao 
-        paginaAtual={paginaSegura}
-        totalPaginas={totalPaginas}
-        onMudarPagina={setPaginaAtual}
-      />
+          <Paginacao
+            paginaAtual={paginaSegura}
+            totalPaginas={totalPaginas}
+            onMudarPagina={handleMudarPagina}
+            scrollToTop={true}
+          />
+        </>
+      )}
     </div>
   );
 }

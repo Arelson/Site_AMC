@@ -97,6 +97,7 @@ export default function PortalEventos() {
   };
 
   return (
+    <>
     <div className="portal-container">
 
       <Header
@@ -211,6 +212,8 @@ export default function PortalEventos() {
       />
 
     </div>
+        <Footer />
+    </>
   );
 }
 

@@ -77,6 +77,7 @@ export default function PortalNoticias() {
   const paginaSegura = Math.min(paginaAtual, Math.max(totalPaginas, 1));
 
   return (
+    <>
     <div className="portal-container">
       <Header botaoAmarelo={false} backgroundScroll={false} />
       
@@ -172,6 +173,10 @@ export default function PortalNoticias() {
         onMudarPagina={setPaginaAtual}
         scrollToTop={true}
       />
+
+      
     </div>
+    <Footer />
+    </>
   );
 }
