@@ -61,18 +61,13 @@ const REDES_SOCIAIS = [
     icone: IconInstagram,
   },
   {
-    nome: 'LinkedIn',
-    url: 'https://www.linkedin.com/',
-    icone: IconLinkedin,
-  },
-  {
     nome: 'Facebook',
     url: 'https://www.facebook.com/profile.php?id=100090051582558',
     icone: IconFacebook,
   },
   {
     nome: 'YouTube',
-    url: 'https://www.youtube.com/',
+    url: 'https://www.youtube.com/@amcmaranhao5371',
     icone: IconYoutube,
   },
 ];
