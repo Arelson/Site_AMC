@@ -57,7 +57,7 @@ const LINKS_RAPIDOS = [
 const REDES_SOCIAIS = [
   {
     nome: 'Instagram',
-    url: 'https://www.instagram.com/',
+    url: 'https://www.instagram.com/academiadecienciasma/',
     icone: IconInstagram,
   },
   {

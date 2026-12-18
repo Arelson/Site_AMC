@@ -324,7 +324,7 @@ export const getAllMembers = async (req, res) => {
   }
 };
 
-// Busca UM membro específico pelo ID (rota pública)
+// Busca UM membro específico pelo ID (rota pública) com paginação independente de posts e artigos
 export const getMemberById = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -332,14 +332,25 @@ export const getMemberById = async (req, res) => {
       return res.status(400).json({ error: 'ID inválido.' });
     }
 
+    const parsePosInt = (val, fallback, max) => {
+      const n = Number.parseInt(val, 10);
+      if (!Number.isInteger(n) || n < 1) return fallback;
+      return max ? Math.min(n, max) : n;
+    };
+
+    const postsPage = parsePosInt(req.query.postsPage, 1);
+    const postsLimit = parsePosInt(req.query.postsLimit, 6, 24);
+    const articlesPage = parsePosInt(req.query.articlesPage, 1);
+    const articlesLimit = parsePosInt(req.query.articlesLimit, 6, 24);
+
     const membro = await prisma.member.findUnique({
       where: { id },
       include: {
+        patrono: { select: { id: true, name: true } },
         user: {
           // NUNCA incluir o usuário inteiro: ele contém o hash da senha.
           select: {
             avatarUrl: true,
-            posts: { where: { status: 'PUBLICADO' }, orderBy: { createdAt: 'desc' } },
           },
         },
       },
@@ -349,7 +360,75 @@ export const getMemberById = async (req, res) => {
       return res.status(404).json({ error: 'Membro não encontrado.' });
     }
 
-    return res.status(200).json(membro);
+    let posts = [];
+    let totalPosts = 0;
+    let articles = [];
+    let totalArticles = 0;
+
+    if (membro.userId) {
+      const postsWhere = { authorId: membro.userId, status: 'PUBLICADO' };
+      const articlesWhere = { authorId: membro.userId, status: 'PUBLICADO' };
+
+      [posts, totalPosts, articles, totalArticles] = await Promise.all([
+        prisma.post.findMany({
+          where: postsWhere,
+          orderBy: { createdAt: 'desc' },
+          skip: (postsPage - 1) * postsLimit,
+          take: postsLimit,
+          select: {
+            id: true,
+            title: true,
+            banner: true,
+            keywords: true,
+            createdAt: true,
+          },
+        }),
+        prisma.post.count({ where: postsWhere }),
+        prisma.article.findMany({
+          where: articlesWhere,
+          orderBy: { createdAt: 'desc' },
+          skip: (articlesPage - 1) * articlesLimit,
+          take: articlesLimit,
+          select: {
+            id: true,
+            title: true,
+            abstract: true,
+            coverImage: true,
+            keywords: true,
+            createdAt: true,
+          },
+        }),
+        prisma.article.count({ where: articlesWhere }),
+      ]);
+    }
+
+    const totalPaginasPosts = Math.ceil(totalPosts / postsLimit);
+    const totalPaginasArtigos = Math.ceil(totalArticles / articlesLimit);
+
+    return res.status(200).json({
+      ...membro,
+      user: membro.user
+        ? {
+            avatarUrl: membro.user.avatarUrl,
+            posts,
+            articles,
+          }
+        : null,
+      postsPaginacao: {
+        itens: posts,
+        total: totalPosts,
+        paginaAtual: postsPage,
+        totalPaginas: totalPaginasPosts,
+        limite: postsLimit,
+      },
+      artigosPaginacao: {
+        itens: articles,
+        total: totalArticles,
+        paginaAtual: articlesPage,
+        totalPaginas: totalPaginasArtigos,
+        limite: articlesLimit,
+      },
+    });
   } catch (error) {
     console.error('Erro ao buscar perfil do membro:', error);
     return res.status(500).json({ error: 'Erro interno ao buscar perfil.' });

@@ -185,53 +185,154 @@
 }
 
 /* ==========================================================================
-   SEÇÃO DE PUBLICAÇÕES DO BLOG (PERFIL)
+   SEÇÃO DE PUBLICAÇÕES DO BLOG E ARTIGOS CIENTÍFICOS (PERFIL)
    ========================================================================== */
 
 .membro-blog-section {
     width: 100%;
     max-width: 1000px;
-    margin-top: 60px;
-    padding-top: 40px;
+    margin-top: 52px;
+    padding-top: 36px;
     border-top: 1px solid #e2e8f0;
-    /* Linha sutil separando a bio dos posts */
+    scroll-margin-top: 90px;
+}
+
+.membro-secao-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 26px;
+}
+
+.membro-secao-titulo-grupo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
 .membro-blog-section-titulo {
-    font-size: 24px;
-    color: #0b194d;
-    margin-bottom: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.45rem;
+    color: var(--amc-navy, #1a1a40);
+    margin: 0;
+    font-weight: 800;
+}
+
+.membro-secao-contador {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background-color: var(--amc-navy-soft, rgba(26, 26, 64, 0.08));
+    color: var(--amc-navy, #1a1a40);
+    font-size: 0.82rem;
     font-weight: 700;
 }
 
-/* Grid que se ajusta sozinho (2 colunas no PC, 1 no celular) */
-.membro-blog-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 25px;
+.membro-secao-pagina {
+    font-size: 0.86rem;
+    color: #64748b;
+    font-weight: 600;
 }
 
-/* Estilo do Cartão da Publicação */
+/* Grid responsivo (3 colunas no desktop, 2 em tablet, 1 no celular) */
+.membro-blog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 24px;
+    transition: opacity 0.2s ease;
+}
+
+.membro-blog-grid.carregando {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+/* Estilo do Cartão */
 .membro-blog-card {
     background: #ffffff;
-    border: 1px solid #f1f5f9;
+    border: 1px solid #e2e8f0;
     border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-    transition: transform 0.3s, box-shadow 0.3s;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     display: flex;
     flex-direction: column;
 }
 
 .membro-blog-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.09);
+    border-color: #cbd5e1;
+}
+
+.membro-card-midia {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    background-color: #f1f5f9;
+    overflow: hidden;
 }
 
 .membro-blog-card-img {
     width: 100%;
-    height: 160px;
+    height: 100%;
     object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.membro-blog-card:hover .membro-blog-card-img {
+    transform: scale(1.03);
+}
+
+.membro-card-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.membro-card-placeholder.post {
+    background: linear-gradient(135deg, #1a1a40 0%, #2d2d6b 100%);
+}
+
+.membro-card-placeholder.artigo {
+    background: linear-gradient(135deg, #0f294a 0%, #1d4e89 100%);
+}
+
+.membro-card-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.membro-card-badge.post {
+    background-color: var(--amc-gold, #fcc019);
+    color: var(--amc-navy, #1a1a40);
+}
+
+.membro-card-badge.artigo {
+    background-color: var(--amc-navy, #1a1a40);
+    color: #ffffff;
 }
 
 .membro-blog-card-conteudo {
@@ -239,43 +340,54 @@
     display: flex;
     flex-direction: column;
     flex: 1;
-    /* Faz o botão sempre ficar preso no fundo do cartão */
 }
 
 .membro-blog-card-data {
-    font-size: 12px;
-    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: #64748b;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.04em;
     font-weight: 600;
     margin-bottom: 10px;
 }
 
 .membro-blog-card-titulo {
-    font-size: 18px;
-    color: #1e293b;
+    font-size: 1.08rem;
+    color: var(--amc-navy, #1a1a40);
     line-height: 1.4;
-    margin: 0 0 20px 0;
+    margin: 0 0 12px 0;
     font-weight: 700;
+}
+
+.membro-artigo-resumo {
+    font-size: 0.9rem;
+    color: #475569;
+    line-height: 1.55;
+    margin: 0 0 18px 0;
 }
 
 .membro-blog-card-btn {
     margin-top: auto;
-    /* Empurra o botão pro final */
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     background: none;
     border: none;
-    color: #eab308;
-    /* Amarelo da AMC */
+    color: #c89600;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 0.9rem;
     padding: 0;
     cursor: pointer;
     text-align: left;
-    transition: color 0.3s;
+    transition: color 0.2s ease, gap 0.2s ease;
 }
 
 .membro-blog-card-btn:hover {
-    color: #ca9a04;
+    color: var(--amc-navy, #1a1a40);
+    gap: 9px;
 }
 
 .perfil-meta-lista {
