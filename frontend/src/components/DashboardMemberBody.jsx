@@ -212,7 +212,7 @@ export default function DashboardMemberBody() {
         {criarPost && <CriarPost voltarParaLista={handleGestaoConteudo} />} 
         {editarPost && <EditarPost postId={postEditandoId} voltarParaLista={handleGestaoConteudo} />}
         {criarArtigo && <CriarArtigo voltarParalista={handleGestaoConteudo}/>}
-        {editarArtigo && <EditarArtigo artigoId={EditandoArtigoID} voltarParaLista={handleEditarArtigo}/>}
+        {editarArtigo && <EditarArtigo artigoId={EditandoArtigoID} voltarParaLista={handleGestaoConteudo}/>}
         {minhaConta && <MinhaConta/>}
       </main>
     </div>

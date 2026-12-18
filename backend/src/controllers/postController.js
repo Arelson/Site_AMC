@@ -1,30 +1,8 @@
 import prisma from "../database/prisma.js";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
 import { logAction } from "../utils/logger.js";
 import { canManage } from "../middlewares/authmiddleware.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const apagarArquivoFisico = (caminhoRelativo) => {
-
-  if (!caminhoRelativo || !caminhoRelativo.startsWith("/uploads")) return;
-  
-  if (!caminhoRelativo) return;
-  try {
-    // Remove a barra inicial se existir (Ex: "/uploads/news/arquivo.jpg" vira "uploads/news/arquivo.jpg")
-    const urlLimpa = caminhoRelativo.replace(/^\//, "");
-    const caminhoAbsoluto = path.resolve(__dirname, "..", '..', '..', urlLimpa);
-
-    if (fs.existsSync(caminhoAbsoluto)) {
-      fs.unlinkSync(caminhoAbsoluto);
-    }
-  } catch (error) {
-    console.error(`Erro ao tentar apagar o arquivo ${caminhoRelativo}:`, error);
-  }
-};
+import { removeUploadSafe } from "../utils/fileUtils.js";
+import { isSafeUrl } from "../utils/validators.js";
 
 export const createPost = async (req, res) => {
   try {
@@ -37,7 +15,16 @@ export const createPost = async (req, res) => {
         .json({ error: "O título e o conteúdo são obrigatórios." });
     }
 
-    let bannerPath = bannerUrl ? bannerUrl.trim() : null;
+    const urlInformada = bannerUrl ? String(bannerUrl).trim() : "";
+    const temArquivoBanner = Boolean(req.files?.banner?.length);
+
+    if (!temArquivoBanner && urlInformada && !isSafeUrl(urlInformada)) {
+      return res
+        .status(400)
+        .json({ error: "A URL do banner deve começar com http:// ou https://." });
+    }
+
+    let bannerPath = urlInformada || null;
     let pdfPath = null;
 
     if (req.files) {
@@ -145,8 +132,8 @@ export const updatePost = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.userId;
-    // IMPORTANTE: Adicionei o bannerUrl aqui para capturar o link que vem do FormData
-    const { titulo, corpo, palavrasChave, bannerUrl } = req.body;
+    const { titulo, corpo, palavrasChave, bannerUrl, removeBanner } = req.body;
+    const querRemoverBanner = removeBanner === true || removeBanner === "true";
 
     if (!titulo || !corpo) {
       return res
@@ -172,32 +159,45 @@ export const updatePost = async (req, res) => {
     // 1. Inicia os caminhos com o que já existe no banco
     let bannerPath = postAtual.banner;
     let pdfPath = postAtual.pdfUrl;
+    const arquivosParaRemover = [];
 
     // 2. Se um NOVO ARQUIVO FÍSICO de banner for enviado
     if (req.files && req.files.banner && req.files.banner.length > 0) {
-      // Apaga o antigo apenas se era um arquivo do servidor (evita tentar apagar links externos)
       if (postAtual.banner && postAtual.banner.startsWith("/uploads/")) {
-        apagarArquivoFisico(postAtual.banner);
+        arquivosParaRemover.push(postAtual.banner);
       }
-      bannerPath = `/uploads/posts/${postAtual.authorId}/${req.files.banner[0].filename}`;
-    }
-    // 3. Se não veio arquivo, MAS veio uma URL nova da web
-    else if (bannerUrl !== undefined && bannerUrl !== postAtual.banner) {
-      // Se a imagem antiga era um arquivo físico, precisamos apagá-la para liberar espaço no VPS
+      bannerPath = `/uploads/posts/${userId}/${req.files.banner[0].filename}`;
+    } else if (querRemoverBanner) {
       if (postAtual.banner && postAtual.banner.startsWith("/uploads/")) {
-        apagarArquivoFisico(postAtual.banner);
+        arquivosParaRemover.push(postAtual.banner);
       }
-      // O novo caminho passa a ser o link da web
-      bannerPath = bannerUrl;
+      bannerPath = null;
+    } else if (bannerUrl !== undefined) {
+      const urlLimpa = String(bannerUrl || "").trim();
+      if (urlLimpa === "") {
+        if (postAtual.banner && postAtual.banner.startsWith("/uploads/")) {
+          arquivosParaRemover.push(postAtual.banner);
+        }
+        bannerPath = null;
+      } else if (urlLimpa !== postAtual.banner) {
+        if (!urlLimpa.startsWith("/uploads/") && !isSafeUrl(urlLimpa)) {
+          return res
+            .status(400)
+            .json({ error: "A URL do banner deve começar com http:// ou https://." });
+        }
+        if (postAtual.banner && postAtual.banner.startsWith("/uploads/")) {
+          arquivosParaRemover.push(postAtual.banner);
+        }
+        bannerPath = urlLimpa;
+      }
     }
 
     // 4. Se um NOVO PDF for enviado, apaga o velho e substitui pelo novo
     if (req.files && req.files.pdf && req.files.pdf.length > 0) {
       if (postAtual.pdfUrl) {
-        // Corrigido de noticiaAntiga para postAtual
-        apagarArquivoFisico(postAtual.pdfUrl);
+        arquivosParaRemover.push(postAtual.pdfUrl);
       }
-      pdfPath = `/uploads/posts/${postAtual.authorId}/${req.files.pdf[0].filename}`;
+      pdfPath = `/uploads/posts/${userId}/${req.files.pdf[0].filename}`;
     }
 
     // 5. Atualiza no banco de dados
@@ -211,6 +211,10 @@ export const updatePost = async (req, res) => {
         keywords: palavrasChave || null,
       },
     });
+
+    for (const arq of arquivosParaRemover) {
+      removeUploadSafe(arq);
+    }
 
     const camposAlterados = [];
     if (updatedPost.title !== postAtual.title) camposAlterados.push('título');
@@ -255,12 +259,14 @@ export const deletePost = async (req, res) => {
       return res.status(403).json({ error: "Você não tem permissão para excluir esta postagem." });
     }
 
-    apagarArquivoFisico(postAtual.banner)
-    apagarArquivoFisico(postAtual.pdfUrl)
-
     await prisma.post.delete({
       where: { id: Number(id) },
     });
+
+    await Promise.all([
+      removeUploadSafe(postAtual.banner),
+      removeUploadSafe(postAtual.pdfUrl),
+    ]);
 
     await logAction(
       req.userId,

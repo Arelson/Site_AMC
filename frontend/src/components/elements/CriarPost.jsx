@@ -1,5 +1,5 @@
 import './CriarPost.css';
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 // Core do Tiptap
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -18,10 +18,13 @@ import {
   Bold, Italic, Underline as UnderlineIcon, Quote, Code, 
   List, ListOrdered, IndentIncrease, IndentDecrease, 
   AlignLeft, AlignCenter, AlignRight, AlignJustify, 
-  Link as LinkIcon, Video, Image as ImageIcon, Upload, Sigma 
+  Link as LinkIcon, Video, Image as ImageIcon, Upload, Sigma, X
 } from 'lucide-react';
 
 import 'katex/dist/katex.min.css';
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_BANNER_BYTES = 8 * 1024 * 1024;
 
 // --- COMPONENTE DA BARRA DE FERRAMENTAS ---
 const MenuBar = ({ editor }) => {
@@ -146,10 +149,18 @@ export default function CriarPost({ voltarParaLista }) {
   // Estados para gerir os ficheiros físicos
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState('');
+  const [previewErro, setPreviewErro] = useState(false);
   const [pdfFile, setPdfFile] = useState(null);
 
   const bannerInputRef = useRef(null);
   const pdfInputRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    };
+  }, [bannerPreview]);
 
   const editor = useEditor({
     extensions: [
@@ -171,17 +182,50 @@ export default function CriarPost({ voltarParaLista }) {
 
   // Funções para capturar os ficheiros físicos
   const handleBannerUpload = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      setBannerFile(file);
-      setBannerUrl(''); // Limpa a URL se o utilizador anexar um ficheiro
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      alert('Envie uma imagem nos formatos JPG, PNG, WEBP ou GIF.');
+      event.target.value = '';
+      return;
     }
+
+    if (file.size > MAX_BANNER_BYTES) {
+      alert('A imagem do banner deve ter no máximo 8 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(file);
+    setBannerPreview(URL.createObjectURL(file));
+    setBannerUrl('');
+    setPreviewErro(false);
   };
 
   const handleBannerUrlChange = (e) => {
-    setBannerUrl(e.target.value);
-    if (bannerFile) setBannerFile(null);
+    const valor = e.target.value;
+    setBannerUrl(valor);
+    setPreviewErro(false);
+    if (bannerFile) {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+      setBannerFile(null);
+      setBannerPreview('');
+      if (bannerInputRef.current) bannerInputRef.current.value = '';
+    }
   };
+
+  const handleRemoverBanner = () => {
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(null);
+    setBannerPreview('');
+    setBannerUrl('');
+    setPreviewErro(false);
+    if (bannerInputRef.current) bannerInputRef.current.value = '';
+  };
+
+  const previewAtivo = bannerPreview || bannerUrl.trim();
 
   const handlePdfUpload = (event) => {
     const file = event.target.files[0];
@@ -260,29 +304,61 @@ export default function CriarPost({ voltarParaLista }) {
             <input 
               type="text" 
               className="input-extra" 
-              placeholder="URL da Imagem de Capa (Banner)..." 
+              placeholder={bannerFile ? `Arquivo selecionado: ${bannerFile.name}` : 'URL da Imagem de Capa (Banner)...'} 
               value={bannerUrl} 
               onChange={handleBannerUrlChange} 
               disabled={!!bannerFile}
             />
-            <button className="btn-upload-banner" onClick={() => bannerInputRef.current.click()}>
-              <Upload size={18} /> {bannerFile ? bannerFile.name : 'Upload Banner'}
+            <button type="button" className="btn-upload-banner" onClick={() => bannerInputRef.current.click()}>
+              <Upload size={18} /> {bannerFile ? 'Trocar Banner' : 'Upload Banner'}
             </button>
             <input 
               type="file" 
-              accept="image/*" 
+              accept="image/jpeg,image/png,image/webp,image/gif" 
               ref={bannerInputRef} 
               onChange={handleBannerUpload} 
               style={{ display: 'none' }} 
             />
           </div>
 
+          {previewAtivo && (
+            <div className="banner-preview-box">
+              {previewErro ? (
+                <div className="banner-preview-erro">
+                  Não foi possível carregar a pré-visualização desta imagem. Verifique a URL ou envie um arquivo.
+                </div>
+              ) : (
+                <img
+                  src={previewAtivo}
+                  alt="Pré-visualização do banner da postagem"
+                  className="banner-preview-img"
+                  onError={() => setPreviewErro(true)}
+                />
+              )}
+              <div className="banner-preview-bar">
+                <span>
+                  {bannerFile
+                    ? `Arquivo pronto para envio: ${bannerFile.name}`
+                    : 'Pré-visualização do banner (URL externa)'}
+                </span>
+                <button type="button" className="btn-remover-banner" onClick={handleRemoverBanner}>
+                  <X size={14} /> Remover banner
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ÁREA DO PDF (NOVA) */}
           <div className='opcoes-extras banner-area' style={{ backgroundColor: '#f9fafb', borderRadius: '8px' }}>
             <span className="input-extra" style={{ display: 'flex', alignItems: 'center', color: '#4b5563', border: 'none', background: 'transparent' }}>
                {pdfFile ? `PDF selecionado: ${pdfFile.name}` : 'Nenhum PDF anexado (Opcional)'}
             </span>
-            <button className="btn-upload-banner" style={{ backgroundColor: '#dc2626' }} onClick={() => pdfInputRef.current.click()}>
+            <button
+              type="button"
+              className="btn-upload-banner"
+              style={{ backgroundColor: '#dc2626', color: '#ffffff', borderColor: '#dc2626' }}
+              onClick={() => pdfInputRef.current.click()}
+            >
               <Upload size={18} /> {pdfFile ? 'Substituir PDF' : 'Anexar PDF'}
             </button>
             <input 

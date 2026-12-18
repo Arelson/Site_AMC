@@ -1,27 +1,45 @@
 import prisma from "../database/prisma.js";
 import { logAction } from "../utils/logger.js";
 import { encrypt, decrypt } from "../utils/crypto.js";
-import { formatCpf, isValidCpf, isValidEmail, normalizeEmail } from "../utils/validators.js";
+import { processEventBannerUpload, removeUploadSafe } from "../utils/fileUtils.js";
+import { gerarPdfInscritos } from "../utils/eventPdf.js";
+import {
+  formatCpf,
+  isSafeUrl,
+  isValidCpf,
+  isValidEmail,
+  normalizeEmail,
+} from "../utils/validators.js";
 
-// CREATE - Criar um novo evento
+// CREATE - Criar um novo evento (suporta upload físico de imagem ou URL externa)
 export const createEvent = async (req, res) => {
-  try {
-    // 1. Pegamos os dados que o Front-end enviou no 'corpo' da requisição
-    const { title, banner, description, date, location } = req.body;
+  let bannerSalvo = null;
 
-    // 2. Validação básica de segurança
-    if (!title || !date || !location) {
+  try {
+    const { title, banner, bannerUrl, description, date, location } = req.body ?? {};
+
+    if (!title || !String(title).trim() || !date || !location || !String(location).trim()) {
       return res.status(400).json({ error: 'Título, data e local são obrigatórios.' });
     }
 
-    // 3. Pedimos ao Prisma para salvar no banco de dados
+    const urlInformada = (bannerUrl ?? banner ?? '').trim();
+    if (!req.file && urlInformada && !isSafeUrl(urlInformada)) {
+      return res.status(400).json({ error: 'A URL do banner deve começar com http:// ou https://.' });
+    }
+
+    let bannerFinal = urlInformada || null;
+    if (req.file) {
+      bannerSalvo = await processEventBannerUpload(req.file);
+      bannerFinal = bannerSalvo;
+    }
+
     const newEvent = await prisma.events.create({
       data: {
-        title,
-        banner: banner || null,
-        description: description || "", // Se vier vazio, salva como texto vazio
-        date: new Date(date),           // Converte a string de data para o formato nativo do Date
-        location,
+        title: String(title).trim().slice(0, 200),
+        banner: bannerFinal,
+        description: description || "",
+        date: new Date(date),
+        location: String(location).trim().slice(0, 200),
       },
     });
 
@@ -35,24 +53,28 @@ export const createEvent = async (req, res) => {
         title: newEvent.title,
         message: `Evento "${newEvent.title}" criado para ${dataEventoBr} (${newEvent.location}).`,
       }
-    )
+    );
 
-    // 4. Devolvemos o evento recém-criado com status 201 (Created)
     return res.status(201).json(newEvent);
-    
   } catch (error) {
+    if (bannerSalvo) await removeUploadSafe(bannerSalvo);
+    if (error.status === 400 && error.expose) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('Erro ao criar evento:', error);
     return res.status(500).json({ error: 'Erro interno ao criar o evento.' });
   }
 };
 
-// READ - Buscar todos os eventos
+// READ - Buscar todos os eventos (com contagem de inscritos para a gestão)
 export const getAllEvents = async (req, res) => {
   try {
     const events = await prisma.events.findMany({
-      // Ordenamos para que os eventos mais próximos (data mais antiga/recente) apareçam primeiro
-      orderBy: {
-        date: 'asc',
+      orderBy: { date: 'asc' },
+      include: {
+        _count: {
+          select: { registrations: true },
+        },
       },
     });
 
@@ -66,10 +88,18 @@ export const getAllEvents = async (req, res) => {
 // READ - Buscar um evento específico pelo ID
 export const getEventById = async (req, res) => {
   try {
-    const { id } = req.params; // Pegamos o ID da URL
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: 'ID de evento inválido.' });
+    }
 
     const event = await prisma.events.findUnique({
-      where: { id: Number(id) },
+      where: { id },
+      include: {
+        _count: {
+          select: { registrations: true },
+        },
+      },
     });
 
     if (!event) {
@@ -83,23 +113,69 @@ export const getEventById = async (req, res) => {
   }
 };
 
-// UPDATE - Atualizar as informações de um evento
+// UPDATE - Atualizar as informações e o banner do evento
 export const updateEvent = async (req, res) => {
+  let novoBannerSalvo = null;
+
   try {
-    const { id } = req.params;
-    const { title, banner, description, date, location } = req.body;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: 'ID de evento inválido.' });
+    }
+
+    const { title, banner, bannerUrl, description, date, location, removeBanner } = req.body ?? {};
+    const querRemoverBanner = removeBanner === true || removeBanner === 'true';
+
+    const eventoAntigo = await prisma.events.findUnique({
+      where: { id },
+      select: { id: true, title: true, banner: true },
+    });
+
+    if (!eventoAntigo) {
+      return res.status(404).json({ error: 'Evento não encontrado para atualização.' });
+    }
+
+    let bannerFinal = eventoAntigo.banner;
+    let deveApagarBannerAntigo = false;
+
+    if (req.file) {
+      novoBannerSalvo = await processEventBannerUpload(req.file);
+      bannerFinal = novoBannerSalvo;
+      deveApagarBannerAntigo = true;
+    } else if (querRemoverBanner) {
+      bannerFinal = null;
+      deveApagarBannerAntigo = true;
+    } else {
+      const urlInformada = bannerUrl !== undefined ? bannerUrl : banner;
+      if (urlInformada !== undefined) {
+        const urlLimpa = String(urlInformada || '').trim();
+        if (urlLimpa === '') {
+          bannerFinal = null;
+          deveApagarBannerAntigo = Boolean(eventoAntigo.banner);
+        } else if (urlLimpa !== eventoAntigo.banner) {
+          if (!urlLimpa.startsWith('/uploads/') && !isSafeUrl(urlLimpa)) {
+            return res.status(400).json({ error: 'A URL do banner deve começar com http:// ou https://.' });
+          }
+          bannerFinal = urlLimpa;
+          deveApagarBannerAntigo = Boolean(eventoAntigo.banner?.startsWith('/uploads/'));
+        }
+      }
+    }
 
     const updatedEvent = await prisma.events.update({
-      where: { id: Number(id)},
+      where: { id },
       data: {
-        title,
-        description,
-        banner,
-        // Só tenta converter a data se ela tiver sido enviada
-        date: date ? new Date(date) : undefined, 
-        location,
+        ...(title !== undefined ? { title: String(title).trim().slice(0, 200) } : {}),
+        ...(description !== undefined ? { description } : {}),
+        banner: bannerFinal,
+        ...(date ? { date: new Date(date) } : {}),
+        ...(location !== undefined ? { location: String(location).trim().slice(0, 200) } : {}),
       },
     });
+
+    if (deveApagarBannerAntigo && eventoAntigo.banner && eventoAntigo.banner !== bannerFinal) {
+      removeUploadSafe(eventoAntigo.banner);
+    }
 
     await logAction(
       req.userId,
@@ -108,14 +184,17 @@ export const updateEvent = async (req, res) => {
       updatedEvent.id,
       {
         title: updatedEvent.title,
-        message: `Informações do evento "${updatedEvent.title}" atualizadas.`,
+        message: `Informações do evento "${updatedEvent.title}" atualizadas${novoBannerSalvo ? ' (banner atualizado)' : ''}.`,
       }
-    )
+    );
 
     return res.status(200).json(updatedEvent);
   } catch (error) {
+    if (novoBannerSalvo) await removeUploadSafe(novoBannerSalvo);
+    if (error.status === 400 && error.expose) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('Erro ao atualizar evento:', error);
-    // Erro P2025 do Prisma significa que o ID não existe no banco
     if (error.code === 'P2025') {
       return res.status(404).json({ error: 'Evento não encontrado para atualização.' });
     }
@@ -123,14 +202,21 @@ export const updateEvent = async (req, res) => {
   }
 };
 
-// DELETE - Apagar um evento do banco
+// DELETE - Apagar um evento e limpar o banner físico se houver
 export const deleteEvent = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: 'ID de evento inválido.' });
+    }
 
     const deletedEvent = await prisma.events.delete({
-      where: { id: Number(id) },
+      where: { id },
     });
+
+    if (deletedEvent.banner) {
+      removeUploadSafe(deletedEvent.banner);
+    }
 
     await logAction(
       req.userId,
@@ -141,7 +227,7 @@ export const deleteEvent = async (req, res) => {
         title: deletedEvent.title,
         message: `Evento "${deletedEvent.title}" excluído.`,
       }
-    )
+    );
 
     return res.status(200).json({ message: 'Evento deletado com sucesso.' });
   } catch (error) {
@@ -153,8 +239,8 @@ export const deleteEvent = async (req, res) => {
   }
 };
 
-export const registerForEvent = async (req, res) =>{
-  try{
+export const registerForEvent = async (req, res) => {
+  try {
     const eventId = Number(req.params.id);
     const { nome, cpf, matricula, email, telefone } = req.body ?? {};
 
@@ -177,8 +263,6 @@ export const registerForEvent = async (req, res) =>{
       return res.status(404).json({ error: "Evento não encontrado." });
     }
 
-    // CPF fica criptografado (não dá para consultar direto no banco),
-    // então a checagem de duplicidade compara os valores já descriptografados.
     const cpfDigitos = String(cpf).replace(/\D/g, '');
     const existentes = await prisma.eventRegistration.findMany({
       where: { eventId },
@@ -199,11 +283,53 @@ export const registerForEvent = async (req, res) =>{
       }
     });
 
-    // Não devolve os dados pessoais na resposta
     res.status(201).json({ message: "Inscrição realizada com sucesso!", inscricao: { id: novaInscricao.id } });
-  } catch(error){
+  } catch (error) {
     console.error('Erro ao realizar inscrição:', error);
-    res.status(500).json({error: "Erro ao realizar inscrição"});
+    res.status(500).json({ error: "Erro ao realizar inscrição" });
+  }
+};
+
+// READ (Admin) - Lista inscritos do evento (nome, e-mail, telefone e data)
+export const getEventRegistrations = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: "Evento inválido." });
+    }
+
+    const [evento, inscricoes] = await Promise.all([
+      prisma.events.findUnique({
+        where: { id },
+        select: { id: true, title: true, date: true, location: true },
+      }),
+      prisma.eventRegistration.findMany({
+        where: { eventId: id },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    if (!evento) {
+      return res.status(404).json({ error: "Evento não encontrado." });
+    }
+
+    const inscritos = inscricoes.map((i) => ({
+      id: i.id,
+      nome: i.nome,
+      email: decrypt(i.email),
+      telefone: decrypt(i.telefone) || '-',
+      matricula: decrypt(i.matricula) || '-',
+      createdAt: i.createdAt,
+    }));
+
+    return res.status(200).json({
+      evento,
+      totalInscritos: inscritos.length,
+      inscritos,
+    });
+  } catch (error) {
+    console.error('Erro ao listar inscritos do evento:', error);
+    return res.status(500).json({ error: "Erro ao carregar a lista de inscritos." });
   }
 };
 
@@ -214,8 +340,8 @@ const csvCell = (value) => {
   return `"${texto.replace(/"/g, '""')}"`;
 };
 
-export const exportRegistrations = async (req, res) =>{
-  try{
+export const exportRegistrations = async (req, res) => {
+  try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       return res.status(400).json({ error: "Evento inválido." });
@@ -229,6 +355,10 @@ export const exportRegistrations = async (req, res) =>{
       }),
     ]);
 
+    if (!evento) {
+      return res.status(404).json({ error: "Evento não encontrado." });
+    }
+
     const linhas = [['Nome', 'CPF', 'Matricula', 'Email', 'Telefone', 'Data de inscricao']];
     inscricoes.forEach(i => {
       linhas.push([
@@ -241,22 +371,71 @@ export const exportRegistrations = async (req, res) =>{
       ]);
     });
 
-    // BOM para o Excel abrir acentos corretamente
     const csv = '\uFEFF' + linhas.map(l => l.map(csvCell).join(';')).join('\n') + '\n';
 
-    // Exportar dados pessoais (LGPD) fica registrado no histórico de ações
-    const nomeEvento = evento?.title || `Evento #${id}`;
     await logAction(req.userId, 'EXPORT', 'EventRegistration', id, {
-      title: nomeEvento,
-      message: `Lista com ${inscricoes.length} inscrito(s) do evento "${nomeEvento}" exportada em CSV.`,
+      title: evento.title,
+      message: `Lista com ${inscricoes.length} inscrito(s) do evento "${evento.title}" exportada em CSV.`,
     });
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="inscritos_evento_${id}.csv"`);
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(csv);
-  } catch(error){
-    console.error('Erro ao exportar inscritos:', error);
-    res.status(500).json({error: "Erro ao exportar o documento."});
+  } catch (error) {
+    console.error('Erro ao exportar inscritos em CSV:', error);
+    res.status(500).json({ error: "Erro ao exportar o documento." });
+  }
+};
+
+// EXPORT PDF (Admin) - Gera e envia o PDF formatado da planilha de inscritos
+export const exportRegistrationsPdf = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: "Evento inválido." });
+    }
+
+    const [evento, inscricoes] = await Promise.all([
+      prisma.events.findUnique({
+        where: { id },
+        select: { id: true, title: true, date: true, location: true },
+      }),
+      prisma.eventRegistration.findMany({
+        where: { eventId: id },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    if (!evento) {
+      return res.status(404).json({ error: "Evento não encontrado." });
+    }
+
+    const inscritosDescriptografados = inscricoes.map((i) => ({
+      nome: i.nome,
+      cpf: formatCpf(decrypt(i.cpf)),
+      matricula: decrypt(i.matricula) || '-',
+      email: decrypt(i.email),
+      telefone: decrypt(i.telefone) || '-',
+      createdAt: i.createdAt,
+    }));
+
+    const pdfBuffer = await gerarPdfInscritos({
+      evento,
+      inscritos: inscritosDescriptografados,
+    });
+
+    await logAction(req.userId, 'EXPORT', 'EventRegistration', id, {
+      title: evento.title,
+      message: `Planilha em PDF com ${inscricoes.length} inscrito(s) do evento "${evento.title}" exportada.`,
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="inscritos_evento_${id}.pdf"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(pdfBuffer);
+  } catch (error) {
+    console.error('Erro ao exportar inscritos em PDF:', error);
+    res.status(500).json({ error: "Erro ao gerar o PDF de inscritos." });
   }
 };

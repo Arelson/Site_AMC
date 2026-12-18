@@ -14,12 +14,21 @@ import MathExtension from '@aarkue/tiptap-math-extension';
 import { 
   Upload, ArrowLeft, Bold, Italic, Underline as UnderlineIcon, 
   AlignLeft, AlignCenter, AlignRight, AlignJustify, 
-  List, ListOrdered, Quote, Code, Sigma, Link as LinkIcon, Video, Image as ImageIcon 
+  List, ListOrdered, Quote, Code, Sigma, Link as LinkIcon, Video, Image as ImageIcon, X
 } from 'lucide-react';
 
 import './EditarNoticia.css'; 
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_BANNER_BYTES = 8 * 1024 * 1024;
+const CATEGORIAS_VALIDAS = ['CIÊNCIA', 'EVENTOS', 'ACADEMIA', 'PARCERIAS', 'EDITAIS'];
+
+const resolverBannerUrl = (banner) => {
+  if (!banner) return '';
+  if (banner.startsWith('http') || banner.startsWith('data:image')) return banner;
+  return `${apiURL}${banner.startsWith('/') ? '' : '/'}${banner}`;
+};
 
 const MenuBar = ({ editor }) => {
   if (!editor) return null;
@@ -77,14 +86,24 @@ export default function EditarNoticia({ postId, voltarParaLista }) {
   const [categoria, setCategoria] = useState('CIÊNCIA');
   
   // Estados para gerir ficheiros físicos e URLs existentes
+  const [bannerAtual, setBannerAtual] = useState('');
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState('');
+  const [removerBanner, setRemoverBanner] = useState(false);
+  const [previewErro, setPreviewErro] = useState(false);
   
   const [pdfExistente, setPdfExistente] = useState('');
   const [pdfFile, setPdfFile] = useState(null);
 
   const bannerInputRef = useRef(null);
   const pdfInputRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    };
+  }, [bannerPreview]);
 
   const editor = useEditor({
     extensions: [
@@ -111,11 +130,25 @@ export default function EditarNoticia({ postId, voltarParaLista }) {
           const post = await response.json();
           setTitulo(post.title || '');
           setConteudo(post.content || '');
-          setPalavrasChave(post.keywords || '');
-          setCategoria(post.category || 'CIÊNCIA');
+
+          const partes = (post.keywords || '')
+            .split(',')
+            .map((p) => p.trim())
+            .filter(Boolean);
+          if (partes.length > 0 && CATEGORIAS_VALIDAS.includes(partes[0].toUpperCase())) {
+            setCategoria(partes[0].toUpperCase());
+            setPalavrasChave(partes.slice(1).join(', '));
+          } else {
+            setCategoria(post.category || 'CIÊNCIA');
+            setPalavrasChave(post.keywords || '');
+          }
           
-          setBannerUrl(post.banner || '');
-          setPdfExistente(post.pdf || ''); 
+          const bannerCarregado = post.banner || '';
+          setBannerAtual(bannerCarregado);
+          setBannerUrl(bannerCarregado.startsWith('http') ? bannerCarregado : '');
+          setRemoverBanner(false);
+          setPreviewErro(false);
+          setPdfExistente(post.pdfUrl || ''); 
           
           if (editor) {
             editor.commands.setContent(post.content);
@@ -129,17 +162,53 @@ export default function EditarNoticia({ postId, voltarParaLista }) {
   }, [postId, editor]);
 
   const handleBannerUpload = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      setBannerFile(file);
-      setBannerUrl(''); // Limpa a URL se o utilizador escolher um ficheiro físico
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      alert('Envie uma imagem nos formatos JPG, PNG, WEBP ou GIF.');
+      event.target.value = '';
+      return;
     }
+
+    if (file.size > MAX_BANNER_BYTES) {
+      alert('A imagem do banner deve ter no máximo 8 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(file);
+    setBannerPreview(URL.createObjectURL(file));
+    setBannerUrl('');
+    setRemoverBanner(false);
+    setPreviewErro(false);
   };
 
   const handleBannerUrlChange = (e) => {
     setBannerUrl(e.target.value);
-    if (bannerFile) setBannerFile(null);
+    setRemoverBanner(false);
+    setPreviewErro(false);
+    if (bannerFile) {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+      setBannerFile(null);
+      setBannerPreview('');
+      if (bannerInputRef.current) bannerInputRef.current.value = '';
+    }
   };
+
+  const handleRemoverBanner = () => {
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(null);
+    setBannerPreview('');
+    setBannerUrl('');
+    setBannerAtual('');
+    setRemoverBanner(true);
+    setPreviewErro(false);
+    if (bannerInputRef.current) bannerInputRef.current.value = '';
+  };
+
+  const previewAtivo = bannerPreview || bannerUrl.trim() || (!removerBanner ? resolverBannerUrl(bannerAtual) : '');
 
   const handlePdfUpload = (event) => {
     const file = event.target.files[0];
@@ -164,13 +233,15 @@ export default function EditarNoticia({ postId, voltarParaLista }) {
       
       formData.append('titulo', titulo);
       formData.append('corpo', conteudo);
-      formData.append('PalavrasChave', palavrasChaveFinais);
+      formData.append('palavrasChave', palavrasChaveFinais);
 
-      // Gestão do Banner: Envia o ficheiro físico ou a URL atual/editada
+      // Gestão do Banner: Envia o ficheiro físico, flag de remoção ou a URL editada
       if (bannerFile) {
         formData.append('banner', bannerFile);
-      } else if (bannerUrl) {
-        formData.append('bannerUrl', bannerUrl); 
+      } else if (removerBanner) {
+        formData.append('removeBanner', 'true');
+      } else if (bannerUrl.trim()) {
+        formData.append('bannerUrl', bannerUrl.trim());
       }
 
       // Gestão do PDF
@@ -231,21 +302,61 @@ export default function EditarNoticia({ postId, voltarParaLista }) {
             className="input-form"
             value={bannerUrl} 
             onChange={handleBannerUrlChange} 
-            placeholder="Cole a URL da Imagem de Capa (Banner)..." 
+            placeholder={
+              bannerFile
+                ? `Novo arquivo: ${bannerFile.name}`
+                : bannerAtual && !bannerAtual.startsWith('http')
+                  ? 'Banner atual salvo no servidor (cole uma URL ou envie outra imagem para trocar)'
+                  : 'Cole a URL da Imagem de Capa (Banner)...'
+            }
             disabled={!!bannerFile}
           />
-          <button className="btn-upload" onClick={() => bannerInputRef.current.click()}>
-            <Upload size={16} /> {bannerFile ? bannerFile.name : 'Substituir Imagem'}
+          <button type="button" className="btn-upload" onClick={() => bannerInputRef.current.click()}>
+            <Upload size={16} /> {bannerFile ? 'Trocar Capa' : previewAtivo ? 'Substituir Imagem' : 'Subir Capa'}
           </button>
-          <input type="file" accept="image/*" ref={bannerInputRef} onChange={handleBannerUpload} style={{ display: 'none' }} />
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" ref={bannerInputRef} onChange={handleBannerUpload} style={{ display: 'none' }} />
         </div>
+
+        {previewAtivo && (
+          <div className="banner-preview-box">
+            {previewErro ? (
+              <div className="banner-preview-erro">
+                Não foi possível carregar a pré-visualização desta imagem. Verifique a URL ou envie um arquivo.
+              </div>
+            ) : (
+              <img
+                src={previewAtivo}
+                alt="Pré-visualização do banner da notícia"
+                className="banner-preview-img"
+                onError={() => setPreviewErro(true)}
+              />
+            )}
+            <div className="banner-preview-bar">
+              <span>
+                {bannerFile
+                  ? `Novo arquivo selecionado: ${bannerFile.name}`
+                  : bannerUrl.trim() && bannerUrl.trim() !== bannerAtual
+                    ? 'Pré-visualização da nova URL'
+                    : 'Banner atual da notícia'}
+              </span>
+              <button type="button" className="btn-remover-banner" onClick={handleRemoverBanner}>
+                <X size={14} /> Remover banner
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* ÁREA DO PDF (NOVA) */}
         <div className="banner-area" style={{ marginTop: '10px', backgroundColor: '#f9fafb', padding: '10px', borderRadius: '8px' }}>
           <span className="label-form" style={{ display: 'flex', alignItems: 'center', flex: 1, color: '#4b5563', marginBottom: 0 }}>
              {pdfFile ? `Novo PDF: ${pdfFile.name}` : pdfExistente ? `PDF Atual: ${pdfExistente.split('/').pop()}` : 'Nenhum PDF anexado.'}
           </span>
-          <button className="btn-upload" style={{ backgroundColor: '#dc2626' }} onClick={() => pdfInputRef.current.click()}>
+          <button
+            type="button"
+            className="btn-upload"
+            style={{ backgroundColor: '#dc2626', color: '#ffffff', borderColor: '#dc2626' }}
+            onClick={() => pdfInputRef.current.click()}
+          >
             <Upload size={16} /> {pdfExistente ? 'Substituir PDF' : 'Anexar Novo PDF'}
           </button>
           <input type="file" accept="application/pdf" ref={pdfInputRef} onChange={handlePdfUpload} style={{ display: 'none' }} />

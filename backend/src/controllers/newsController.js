@@ -1,31 +1,7 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
 import prisma from "../database/prisma.js";
 import { logAction } from "../utils/logger.js";
-
-// Configuração para encontrar a pasta raiz do backend e apagar arquivos físicos
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Função auxiliar para deletar arquivos físicos e economizar espaço no VPS
-const apagarArquivoFisico = (caminhoRelativo) => {
-
-  if (!caminhoRelativo || !caminhoRelativo.startsWith("/uploads")) return;
-  
-  if (!caminhoRelativo) return;
-  try {
-    // Remove a barra inicial se existir (Ex: "/uploads/news/arquivo.jpg" vira "uploads/news/arquivo.jpg")
-    const urlLimpa = caminhoRelativo.replace(/^\//, "");
-    const caminhoAbsoluto = path.resolve(__dirname, "..", '..', '..', urlLimpa);
-
-    if (fs.existsSync(caminhoAbsoluto)) {
-      fs.unlinkSync(caminhoAbsoluto);
-    }
-  } catch (error) {
-    console.error(`Erro ao tentar apagar o arquivo ${caminhoRelativo}:`, error);
-  }
-};
+import { removeUploadSafe } from "../utils/fileUtils.js";
+import { isSafeUrl } from "../utils/validators.js";
 
 export const createNews = async (req, res) => {
   try {
@@ -40,7 +16,16 @@ export const createNews = async (req, res) => {
     }
 
     // 2. Começa assumindo a URL digitada (se houver) ou null (se for apenas texto do Tiptap)
-    let bannerPath = bannerUrl ? bannerUrl.trim() : null;
+    const urlInformada = bannerUrl ? String(bannerUrl).trim() : "";
+    const temArquivoBanner = Boolean(req.files?.banner?.length);
+
+    if (!temArquivoBanner && urlInformada && !isSafeUrl(urlInformada)) {
+      return res
+        .status(400)
+        .json({ error: "A URL do banner deve começar com http:// ou https://." });
+    }
+
+    let bannerPath = urlInformada || null;
     let pdfPath = null;
 
     // 3. Se o admin subiu um arquivo físico, o arquivo tem prioridade e sobrescreve
@@ -104,14 +89,16 @@ export const deleteNews = async (req, res) => {
         .json({ error: "Notícia não encontrada ou já excluída." });
     }
 
-    // 2. Faxina física: apaga a foto e o PDF do HD do servidor
-    apagarArquivoFisico(noticia.banner);
-    apagarArquivoFisico(noticia.pdfUrl);
-
-    // 3. Exclui o registro do banco de dados
+    // 2. Exclui o registro do banco de dados
     await prisma.news.delete({
       where: { id: newsId },
     });
+
+    // 3. Faxina física: apaga a foto e o PDF do HD do servidor
+    await Promise.all([
+      removeUploadSafe(noticia.banner),
+      removeUploadSafe(noticia.pdfUrl),
+    ]);
 
     await logAction(
       req.userId,
@@ -138,7 +125,8 @@ export const deleteNews = async (req, res) => {
 export const updateNews = async (req, res) => {
   try {
     const { id } = req.params;
-    const { titulo, corpo, palavrasChave, bannerUrl } = req.body;
+    const { titulo, corpo, palavrasChave, bannerUrl, removeBanner } = req.body;
+    const querRemoverBanner = removeBanner === true || removeBanner === "true";
     const newsId = Number(id);
 
     if (isNaN(newsId)) return res.status(400).json({ error: "ID inválido." });
@@ -159,23 +147,42 @@ export const updateNews = async (req, res) => {
     // Inicia os caminhos com o que já existe no banco
     let bannerPath = noticiaAntiga.banner;
     let pdfPath = noticiaAntiga.pdfUrl;
+    const arquivosParaRemover = [];
 
     // 2. Se um NOVO banner for enviado, apaga o velho e substitui pelo novo
     if (req.files && req.files.banner && req.files.banner.length > 0) {
-      if (noticiaAntiga.banner) apagarArquivoFisico(noticiaAntiga.banner);
-      bannerPath = `/uploads/news/${req.files.banner[0].filename}`;
-    } else if (bannerUrl !== undefined && bannerUrl !== noticiaAntiga.banner) {
-      // Se a imagem antiga era um arquivo físico, precisamos apagá-la para liberar espaço no VPS
       if (noticiaAntiga.banner && noticiaAntiga.banner.startsWith("/uploads/")) {
-        apagarArquivoFisico(noticiaAntiga.banner);
+        arquivosParaRemover.push(noticiaAntiga.banner);
       }
-      // O novo caminho passa a ser o link da web
-      bannerPath = bannerUrl;
+      bannerPath = `/uploads/news/${req.files.banner[0].filename}`;
+    } else if (querRemoverBanner) {
+      if (noticiaAntiga.banner && noticiaAntiga.banner.startsWith("/uploads/")) {
+        arquivosParaRemover.push(noticiaAntiga.banner);
+      }
+      bannerPath = null;
+    } else if (bannerUrl !== undefined) {
+      const urlLimpa = String(bannerUrl || "").trim();
+      if (urlLimpa === "") {
+        if (noticiaAntiga.banner && noticiaAntiga.banner.startsWith("/uploads/")) {
+          arquivosParaRemover.push(noticiaAntiga.banner);
+        }
+        bannerPath = null;
+      } else if (urlLimpa !== noticiaAntiga.banner) {
+        if (!urlLimpa.startsWith("/uploads/") && !isSafeUrl(urlLimpa)) {
+          return res
+            .status(400)
+            .json({ error: "A URL do banner deve começar com http:// ou https://." });
+        }
+        if (noticiaAntiga.banner && noticiaAntiga.banner.startsWith("/uploads/")) {
+          arquivosParaRemover.push(noticiaAntiga.banner);
+        }
+        bannerPath = urlLimpa;
+      }
     }
 
     // 3. Se um NOVO PDF for enviado, apaga o velho e substitui pelo novo
     if (req.files && req.files.pdf && req.files.pdf.length > 0) {
-      if (noticiaAntiga.pdfUrl) apagarArquivoFisico(noticiaAntiga.pdfUrl);
+      if (noticiaAntiga.pdfUrl) arquivosParaRemover.push(noticiaAntiga.pdfUrl);
       pdfPath = `/uploads/news/${req.files.pdf[0].filename}`;
     }
 
@@ -190,6 +197,10 @@ export const updateNews = async (req, res) => {
         keywords: palavrasChave || null,
       },
     });
+
+    for (const arq of arquivosParaRemover) {
+      removeUploadSafe(arq);
+    }
 
     const camposAlterados = [];
     if (noticiaAtualizada.title !== noticiaAntiga.title) camposAlterados.push('título');

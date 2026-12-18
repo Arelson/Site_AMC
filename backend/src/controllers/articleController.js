@@ -2,92 +2,127 @@ import prisma from "../database/prisma.js";
 import { fromPath } from "pdf2pic";
 import { logAction } from "../utils/logger.js";
 import { canManage } from "../middlewares/authmiddleware.js";
+import { processArticleCoverUpload, removeUploadSafe } from "../utils/fileUtils.js";
+import { isSafeUrl } from "../utils/validators.js";
 import path from "path";
-import fs from "fs";
+import fs from "fs/promises";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const criarArtigo = async (req, res) => {
+const PASTA_IMAGENS_AUTO = path.resolve(__dirname, "..", "..", "..", "uploads", "imagens");
+
+const removerArquivoTemp = async (file) => {
+  if (file?.path) {
+    await fs.unlink(file.path).catch(() => {});
+  }
+};
+
+/**
+ * Fallback opcional: tenta extrair a primeira página do PDF via pdf2pic
+ * caso o autor não tenha enviado um banner/capa personalizada.
+ * Nunca interrompe o fluxo caso GraphicsMagick/Ghostscript não esteja disponível.
+ */
+const extrairCapaPdfFallback = async (caminhoFisicoPdf, filename) => {
   try {
-    const { title, abstract, keywords, status } = req.body;
-    const authorId = req.userId;
-    const pdfFile = req.file;
-
-    if (!pdfFile) {
-      return res.status(400).json({
-        error: "O arquivo pdf é obrigatorio",
-      });
-    }
-
-    const pdfUrlDb = `/uploads/articles/${pdfFile.filename}`;
-    const caminhoFisicoPdf = pdfFile.path;
-
-    const nomeBase = path.parse(pdfFile.filename).name;
-    // Caminho Físico absoluto (onde o Node vai SALVAR o arquivo de verdade)
-    const pastaDestinoImagens = path.resolve(
-      __dirname,
-      "..", '..', '..',
-      "uploads",
-      "imagens",
-    );
-
-    if (!fs.existsSync(pastaDestinoImagens)) {
-      fs.mkdirSync(pastaDestinoImagens, { recursive: true });
-    }
-
-    const opcoesConversao = {
+    await fs.mkdir(PASTA_IMAGENS_AUTO, { recursive: true });
+    const nomeBase = path.parse(filename).name;
+    const conversor = fromPath(caminhoFisicoPdf, {
       density: 150,
       saveFilename: nomeBase,
-      savePath: pastaDestinoImagens,
+      savePath: PASTA_IMAGENS_AUTO,
       format: "jpg",
       width: 800,
       height: 1131,
-    };
+    });
+    const resultado = await conversor(1);
+    if (!resultado?.name) return null;
 
-    const conversor = fromPath(caminhoFisicoPdf, opcoesConversao);
-    const paginaParaExtrair = 1;
+    const caminhoGerado = path.join(PASTA_IMAGENS_AUTO, resultado.name);
+    const stats = await fs.stat(caminhoGerado).catch(() => null);
+    if (!stats || stats.size === 0) {
+      await fs.unlink(caminhoGerado).catch(() => {});
+      return null;
+    }
+
+    return `/uploads/imagens/${resultado.name}`;
+  } catch {
+    return null;
+  }
+};
+
+export const criarArtigo = async (req, res) => {
+  const pdfFile = req.files?.pdf?.[0] || req.file || null;
+  const bannerFile = req.files?.banner?.[0] || null;
+  let coverSalva = null;
+  let pdfSalvoUrl = null;
+
+  try {
+    const { title, abstract, keywords, bannerUrl } = req.body ?? {};
+    const authorId = req.userId;
+
+    if (!title || !String(title).trim()) {
+      await Promise.all([removerArquivoTemp(pdfFile), removerArquivoTemp(bannerFile)]);
+      return res.status(400).json({ error: "O título do artigo é obrigatório." });
+    }
+
+    if (!pdfFile) {
+      await removerArquivoTemp(bannerFile);
+      return res.status(400).json({ error: "O arquivo PDF é obrigatório." });
+    }
+
+    pdfSalvoUrl = `/uploads/articles/${pdfFile.filename}`;
+
+    const urlInformada = String(bannerUrl || "").trim();
+    if (!bannerFile && urlInformada && !isSafeUrl(urlInformada)) {
+      await removeUploadSafe(pdfSalvoUrl);
+      pdfSalvoUrl = null;
+      return res.status(400).json({ error: "A URL do banner deve começar com http:// ou https://." });
+    }
 
     let coverUrlDb = null;
 
-    try {
-      const resultado = await conversor(paginaParaExtrair);
-
-      coverUrlDb = `/uploads/imagens/${resultado.name}`;
-    } catch (e) {
-      console.error("erro ao extrair a imagem", e);
-      coverUrlDb = null;
+    if (bannerFile) {
+      coverSalva = await processArticleCoverUpload(bannerFile);
+      coverUrlDb = coverSalva;
+    } else if (urlInformada) {
+      coverUrlDb = urlInformada;
+    } else {
+      coverSalva = await extrairCapaPdfFallback(pdfFile.path, pdfFile.filename);
+      coverUrlDb = coverSalva;
     }
 
     const novoArtigo = await prisma.article.create({
       data: {
-        title,
-        abstract,
-        keywords,
+        title: String(title).trim(),
+        abstract: abstract || "",
+        keywords: keywords ? String(keywords).trim() : null,
         status: "PUBLICADO",
-        pdfUrl: pdfUrlDb,
+        pdfUrl: pdfSalvoUrl,
         coverImage: coverUrlDb,
-        authorId: authorId,
+        authorId,
       },
     });
 
-    await logAction(
-      authorId,
-      'CREATE',
-      'Article',
-      novoArtigo.id,
-      {
-        title: novoArtigo.title,
-        message: `Artigo científico "${novoArtigo.title}" publicado.`,
-      }
-    )
+    await logAction(authorId, "CREATE", "Article", novoArtigo.id, {
+      title: novoArtigo.title,
+      message: `Artigo científico "${novoArtigo.title}" publicado.`,
+    });
 
     return res.status(201).json({
       mensagem: "Artigo publicado",
       artigo: novoArtigo,
     });
   } catch (error) {
+    if (pdfSalvoUrl) await removeUploadSafe(pdfSalvoUrl);
+    if (coverSalva) await removeUploadSafe(coverSalva);
+    await removerArquivoTemp(bannerFile);
+
+    if (error.status === 400 && error.expose) {
+      return res.status(400).json({ error: error.message });
+    }
+
     console.error("Erro ao criar artigo:", error);
     return res.status(500).json({
       error: "Erro interno ao processar o artigo.",
@@ -165,9 +200,15 @@ export const getArtigoById = async (req, res) => {
 };
 
 export const updateArticle = async (req, res) => {
+  const pdfFile = req.files?.pdf?.[0] || req.file || null;
+  const bannerFile = req.files?.banner?.[0] || null;
+  let novoPdfUrl = null;
+  let novoBannerSalvo = null;
+
   try {
     const { id } = req.params;
-    const { title, abstract, keywords } = req.body;
+    const { title, abstract, keywords, bannerUrl, removeBanner } = req.body ?? {};
+    const querRemoverBanner = removeBanner === true || removeBanner === "true";
 
     // 1. Busca os dados antigos do banco antes de sobrescrever
     const artigoAntigo = await prisma.article.findUnique({
@@ -175,115 +216,120 @@ export const updateArticle = async (req, res) => {
     });
 
     if (!artigoAntigo) {
-      if (req.file) fs.unlink(req.file.path, () => {});
+      await Promise.all([removerArquivoTemp(pdfFile), removerArquivoTemp(bannerFile)]);
       return res.status(404).json({ error: "Artigo não encontrado." });
     }
 
     // Somente o autor do artigo ou um administrador pode editar
     if (!canManage(req, artigoAntigo.authorId)) {
-      if (req.file) fs.unlink(req.file.path, () => {});
+      await Promise.all([removerArquivoTemp(pdfFile), removerArquivoTemp(bannerFile)]);
       return res.status(403).json({ error: "Você não tem permissão para editar este artigo." });
     }
 
-    // Variáveis que vão para o banco (por padrão, mantêm as antigas)
     let pdfUrlFinal = artigoAntigo.pdfUrl;
     let coverUrlFinal = artigoAntigo.coverImage;
-    let gerouNovoArquivo = false;
+    const arquivosParaRemover = [];
 
-    // 2. SE O USUÁRIO MANDOU UM NOVO PDF, GERA TUDO NOVO
-    if (req.file) {
-      gerouNovoArquivo = true;
-      pdfUrlFinal = `/uploads/articles/${req.file.filename}`;
-      const caminhoFisicoPdf = req.file.path; // Onde o multer salvou o novo PDF
-
-      const nomeBase = path.parse(req.file.filename).name;
-      const pastaDestinoImagens = path.resolve(__dirname, "..", "..", '..', "uploads", "imagens");
-
-      // Se a pasta de imagens não existir, cria na hora
-      if (!fs.existsSync(pastaDestinoImagens)) {
-        fs.mkdirSync(pastaDestinoImagens, { recursive: true });
-      }
-
-      const opcoesConversao = {
-        density: 150,
-        saveFilename: nomeBase,
-        savePath: pastaDestinoImagens,
-        format: "jpg",
-        width: 800,
-        height: 1131
-      };
-
-      const conversor = fromPath(caminhoFisicoPdf, opcoesConversao);
-
-      try {
-        const resultado = await conversor(1);
-        coverUrlFinal = `/uploads/imagens/${resultado.name}`;
-      } catch (e) {
-        console.error("Erro ao extrair a nova imagem de capa", e);
+    if (pdfFile) {
+      novoPdfUrl = `/uploads/articles/${pdfFile.filename}`;
+      pdfUrlFinal = novoPdfUrl;
+      if (artigoAntigo.pdfUrl) {
+        arquivosParaRemover.push(artigoAntigo.pdfUrl);
       }
     }
 
-    if (!title || !pdfUrlFinal || !keywords) {
-      return res.status(400).json({ error: "São obrigatórios título, palavras-chave e o documento" });
+    if (!title || !String(title).trim() || !pdfUrlFinal) {
+      if (novoPdfUrl) await removeUploadSafe(novoPdfUrl);
+      await removerArquivoTemp(bannerFile);
+      return res.status(400).json({ error: "Título e documento PDF são obrigatórios." });
     }
 
-    // 3. ATUALIZA O BANCO DE DADOS
+    // 2. Resolução do banner/capa (upload > remoção > URL externa > fallback pdf2pic se PDF novo)
+    if (bannerFile) {
+      novoBannerSalvo = await processArticleCoverUpload(bannerFile);
+      coverUrlFinal = novoBannerSalvo;
+      if (artigoAntigo.coverImage && artigoAntigo.coverImage.startsWith("/uploads/")) {
+        arquivosParaRemover.push(artigoAntigo.coverImage);
+      }
+    } else if (querRemoverBanner) {
+      coverUrlFinal = null;
+      if (artigoAntigo.coverImage && artigoAntigo.coverImage.startsWith("/uploads/")) {
+        arquivosParaRemover.push(artigoAntigo.coverImage);
+      }
+    } else if (bannerUrl !== undefined) {
+      const urlLimpa = String(bannerUrl || "").trim();
+      if (urlLimpa === "") {
+        coverUrlFinal = null;
+        if (artigoAntigo.coverImage && artigoAntigo.coverImage.startsWith("/uploads/")) {
+          arquivosParaRemover.push(artigoAntigo.coverImage);
+        }
+      } else if (urlLimpa !== artigoAntigo.coverImage) {
+        if (!urlLimpa.startsWith("/uploads/") && !isSafeUrl(urlLimpa)) {
+          if (novoPdfUrl) await removeUploadSafe(novoPdfUrl);
+          return res.status(400).json({ error: "A URL do banner deve começar com http:// ou https://." });
+        }
+        coverUrlFinal = urlLimpa;
+        if (artigoAntigo.coverImage && artigoAntigo.coverImage.startsWith("/uploads/")) {
+          arquivosParaRemover.push(artigoAntigo.coverImage);
+        }
+      }
+    } else if (
+      pdfFile &&
+      (!artigoAntigo.coverImage || artigoAntigo.coverImage.startsWith("/uploads/imagens/"))
+    ) {
+      const novaCapaAuto = await extrairCapaPdfFallback(pdfFile.path, pdfFile.filename);
+      if (novaCapaAuto) {
+        novoBannerSalvo = novaCapaAuto;
+        coverUrlFinal = novaCapaAuto;
+        if (artigoAntigo.coverImage && artigoAntigo.coverImage.startsWith("/uploads/")) {
+          arquivosParaRemover.push(artigoAntigo.coverImage);
+        }
+      }
+    }
+
+    // 3. Atualiza o banco de dados
     const updatedArticle = await prisma.article.update({
       where: { id: Number(id) },
       data: {
-        title: title,
-        abstract: abstract,
+        title: String(title).trim(),
+        abstract: abstract ?? artigoAntigo.abstract,
         pdfUrl: pdfUrlFinal,
-        coverImage: coverUrlFinal, // Salva a capa nova!
-        keywords: keywords,
+        coverImage: coverUrlFinal,
+        keywords: keywords !== undefined ? (String(keywords).trim() || null) : artigoAntigo.keywords,
       },
     });
 
-    if (gerouNovoArquivo) {
-      
-      // 4.1 Deletar PDF Antigo
-      if (artigoAntigo.pdfUrl) {
-        const urlLimpaPdf = artigoAntigo.pdfUrl.replace(/^\//, "");
-        const pathAntigoPdf = path.resolve(__dirname, "..", "..", '..', urlLimpaPdf);
-        
-        if (fs.existsSync(pathAntigoPdf)) {
-          fs.unlinkSync(pathAntigoPdf);
-        }
-      }
-
-      if (artigoAntigo.coverImage) {
-        const urlLimpaImg = artigoAntigo.coverImage.replace(/^\//, "");
-        const pathAntigoImg = path.resolve(__dirname, "..", "..", '..', urlLimpaImg);
-        
-        if (fs.existsSync(pathAntigoImg)) {
-          fs.unlinkSync(pathAntigoImg);
-        }
+    for (const arq of arquivosParaRemover) {
+      if (arq !== updatedArticle.pdfUrl && arq !== updatedArticle.coverImage) {
+        removeUploadSafe(arq);
       }
     }
 
     const camposAlterados = [];
-    if (updatedArticle.title !== artigoAntigo.title) camposAlterados.push('título');
-    if (updatedArticle.abstract !== artigoAntigo.abstract) camposAlterados.push('resumo');
-    if (updatedArticle.keywords !== artigoAntigo.keywords) camposAlterados.push('palavras-chave');
-    if (gerouNovoArquivo) camposAlterados.push('arquivo PDF');
+    if (updatedArticle.title !== artigoAntigo.title) camposAlterados.push("título");
+    if (updatedArticle.abstract !== artigoAntigo.abstract) camposAlterados.push("resumo");
+    if (updatedArticle.keywords !== artigoAntigo.keywords) camposAlterados.push("palavras-chave");
+    if (updatedArticle.coverImage !== artigoAntigo.coverImage) camposAlterados.push("banner");
+    if (pdfFile) camposAlterados.push("arquivo PDF");
 
-    await logAction(
-      req.userId,
-      'UPDATE',
-      'Article',
-      updatedArticle.id,
-      {
-        title: updatedArticle.title,
-        message: `Artigo "${updatedArticle.title}" atualizado${camposAlterados.length ? ` (${camposAlterados.join(', ')})` : ''}.`,
-      }
-    )
+    await logAction(req.userId, "UPDATE", "Article", updatedArticle.id, {
+      title: updatedArticle.title,
+      message: `Artigo "${updatedArticle.title}" atualizado${camposAlterados.length ? ` (${camposAlterados.join(", ")})` : ""}.`,
+    });
 
     return res.status(200).json({
       message: "Artigo atualizado com sucesso",
       artigo: updatedArticle,
     });
-
   } catch (error) {
+    if (novoPdfUrl) await removeUploadSafe(novoPdfUrl);
+    if (novoBannerSalvo) await removeUploadSafe(novoBannerSalvo);
+    await removerArquivoTemp(bannerFile);
+
+    if (error.status === 400 && error.expose) {
+      return res.status(400).json({ error: error.message });
+    }
+
     console.error("Erro ao atualizar o artigo:", error);
     return res.status(500).json({ error: "Erro interno ao atualizar o artigo." });
   }
@@ -306,42 +352,23 @@ export const deleteArticle = async (req, res) => {
       return res.status(403).json({ error: "Você não tem permissão para excluir este artigo." });
     }
 
-    if (artigoUrl.pdfUrl) {
-      const urlLimpa = artigoUrl.pdfUrl.replace(/^\//, "");
-      const pathF = path.resolve(__dirname, "..", "..", '..', urlLimpa);
-
-      if (fs.existsSync(pathF)) {
-        fs.unlinkSync(pathF);
-      }
-    }
-
-    if (artigoUrl.coverImage) {
-      const urlLimpaImg = artigoUrl.coverImage.replace(/^\//, "");
-      const pathAntigoImg = path.resolve(__dirname, "..", "..", '..', urlLimpaImg);
-
-      if (fs.existsSync(pathAntigoImg)) {
-        fs.unlinkSync(pathAntigoImg);
-      }
-    }
-
     const artigo = await prisma.article.delete({
       where: { id: Number(id) },
     });
 
-    await logAction(
-      req.userId,
-      'DELETE',
-      'Article',
-      artigo.id,
-      {
-        title: artigo.title,
-        message: `Artigo "${artigo.title}" excluído permanentemente.`,
-      }
-    )
+    await Promise.all([
+      removeUploadSafe(artigoUrl.pdfUrl),
+      removeUploadSafe(artigoUrl.coverImage),
+    ]);
+
+    await logAction(req.userId, "DELETE", "Article", artigo.id, {
+      title: artigo.title,
+      message: `Artigo "${artigo.title}" excluído permanentemente.`,
+    });
 
     return res.status(200).json({ message: "Artigo deletado com sucesso" });
   } catch (error) {
     console.error("Erro ao deletar o artigo", error);
-    return res.status(500).json({ error: "Error interno ao deletar o artigo" });
+    return res.status(500).json({ error: "Erro interno ao deletar o artigo" });
   }
 };

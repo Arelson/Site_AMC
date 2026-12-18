@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -13,12 +13,14 @@ import {
   Bold, Italic, Underline as UnderlineIcon, Quote, Code, List, 
   ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify, 
   Link as LinkIcon, Video, Image as ImageIcon, Upload, Sigma, ArrowLeft,
-  FileText // Adicionado icone para PDF
+  FileText, X
 } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import './CriarNoticia.css';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_BANNER_BYTES = 8 * 1024 * 1024;
 
 // Componente Interno: Barra de Ferramentas do Editor Tiptap
 const MenuBar = ({ editor }) => {
@@ -105,6 +107,8 @@ export default function CriarNoticia({ voltarParaLista }) {
   // Estados para suportar os Arquivos (File Objects)
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState('');
+  const [previewErro, setPreviewErro] = useState(false);
   const [pdfFile, setPdfFile] = useState(null);
 
   const [categoria, setCategoria] = useState('CIÊNCIA'); // Categoria padrão AMC
@@ -112,6 +116,12 @@ export default function CriarNoticia({ voltarParaLista }) {
 
   const bannerInputRef = useRef(null);
   const pdfInputRef = useRef(null); // Ref para o arquivo PDF
+
+  useEffect(() => {
+    return () => {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    };
+  }, [bannerPreview]);
 
   const editor = useEditor({
     extensions: [
@@ -126,17 +136,49 @@ export default function CriarNoticia({ voltarParaLista }) {
   });
 
   const handleBannerUpload = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      setBannerFile(file);
-      setBannerUrl(''); 
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      alert('Envie uma imagem nos formatos JPG, PNG, WEBP ou GIF.');
+      event.target.value = '';
+      return;
     }
+
+    if (file.size > MAX_BANNER_BYTES) {
+      alert('A imagem do banner deve ter no máximo 8 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(file);
+    setBannerPreview(URL.createObjectURL(file));
+    setBannerUrl('');
+    setPreviewErro(false);
   };
 
   const handleBannerUrlChange = (e) => {
     setBannerUrl(e.target.value);
-    if (bannerFile) setBannerFile(null);
+    setPreviewErro(false);
+    if (bannerFile) {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+      setBannerFile(null);
+      setBannerPreview('');
+      if (bannerInputRef.current) bannerInputRef.current.value = '';
+    }
   };
+
+  const handleRemoverBanner = () => {
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(null);
+    setBannerPreview('');
+    setBannerUrl('');
+    setPreviewErro(false);
+    if (bannerInputRef.current) bannerInputRef.current.value = '';
+  };
+
+  const previewAtivo = bannerPreview || bannerUrl.trim();
 
   const handlePdfUpload = (event) => {
     const file = event.target.files[0];
@@ -225,7 +267,7 @@ export default function CriarNoticia({ voltarParaLista }) {
               type="text" 
               className="input-extra" 
               style={{ flex: 2, minWidth: '220px' }}
-              placeholder={bannerFile ? `Arquivo selecionado: ${bannerFile.name}` : "Cole a URL da Capa ou carregue um arquivo 👉"} 
+              placeholder={bannerFile ? `Arquivo selecionado: ${bannerFile.name}` : "Cole a URL da Capa ou carregue um arquivo"} 
               value={bannerUrl} 
               onChange={handleBannerUrlChange} 
               disabled={!!bannerFile}
@@ -234,19 +276,9 @@ export default function CriarNoticia({ voltarParaLista }) {
             <button type="button" className="btn-upload-banner" onClick={() => bannerInputRef.current.click()}>
               <Upload size={16} /> {bannerFile ? 'Trocar Capa' : 'Subir Capa'}
             </button>
-            {bannerFile && (
-              <button 
-                type="button" 
-                onClick={() => setBannerFile(null)} 
-                style={{ backgroundColor: '#ef4444', color: '#fff', border: 'none', borderRadius: '6px', padding: '0 10px', cursor: 'pointer' }}
-                title="Remover arquivo de capa"
-              >
-                ✕
-              </button>
-            )}
             <input 
               type="file" 
-              accept="image/*" 
+              accept="image/jpeg,image/png,image/webp,image/gif" 
               ref={bannerInputRef} 
               onChange={handleBannerUpload} 
               style={{ display: 'none' }} 
@@ -257,18 +289,21 @@ export default function CriarNoticia({ voltarParaLista }) {
               type="button" 
               className="btn-upload-banner" 
               onClick={() => pdfInputRef.current.click()}
-              style={{ backgroundColor: pdfFile ? '#16a34a' : '#475569' }}
+              style={{ backgroundColor: pdfFile ? '#16a34a' : '#475569', color: '#ffffff', borderColor: 'transparent' }}
             >
               <FileText size={16} /> {pdfFile ? `PDF: ${pdfFile.name}` : 'Anexar PDF (Opcional)'}
             </button>
             {pdfFile && (
               <button 
                 type="button" 
-                onClick={() => setPdfFile(null)} 
-                style={{ backgroundColor: '#ef4444', color: '#fff', border: 'none', borderRadius: '6px', padding: '0 10px', cursor: 'pointer' }}
+                onClick={() => {
+                  setPdfFile(null);
+                  if (pdfInputRef.current) pdfInputRef.current.value = '';
+                }} 
+                className="btn-remover-banner"
                 title="Remover PDF"
               >
-                ✕
+                <X size={14} />
               </button>
             )}
             <input 
@@ -279,6 +314,33 @@ export default function CriarNoticia({ voltarParaLista }) {
               style={{ display: 'none' }} 
             />
           </div>
+
+          {previewAtivo && (
+            <div className="evento-banner-preview-box">
+              {previewErro ? (
+                <div className="evento-banner-preview-erro">
+                  Não foi possível carregar a pré-visualização desta imagem. Verifique a URL ou envie um arquivo.
+                </div>
+              ) : (
+                <img
+                  src={previewAtivo}
+                  alt="Pré-visualização do banner da notícia"
+                  className="evento-banner-preview-img"
+                  onError={() => setPreviewErro(true)}
+                />
+              )}
+              <div className="evento-banner-preview-bar">
+                <span>
+                  {bannerFile
+                    ? `Arquivo pronto para envio: ${bannerFile.name}`
+                    : 'Pré-visualização do banner (URL externa)'}
+                </span>
+                <button type="button" className="btn-remover-banner" onClick={handleRemoverBanner}>
+                  <X size={14} /> Remover banner
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Configuração de Categorias AMC e Palavras-chave */}
           <div className='opcoes-extras grid-inputs'>

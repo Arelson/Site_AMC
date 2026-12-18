@@ -9,6 +9,8 @@ const __dirname = path.dirname(__filename);
 
 const UPLOADS_ROOT = path.resolve(__dirname, '..', '..', '..', 'uploads');
 const AVATARS_DIR = path.join(UPLOADS_ROOT, 'images', 'avatars');
+const EVENTS_DIR = path.join(UPLOADS_ROOT, 'events');
+const ARTICLES_COVERS_DIR = path.join(UPLOADS_ROOT, 'articles', 'covers');
 
 /**
  * Valida a assinatura real (magic bytes) do buffer de imagem.
@@ -113,4 +115,107 @@ export const processAvatarUpload = async (file) => {
   }
 
   return `/uploads/images/avatars/${filename}`;
+};
+
+/**
+ * Processa e otimiza um banner de evento recebido em memória pelo Multer:
+ * - Valida magic bytes reais da imagem;
+ * - Corrige orientação EXIF e remove metadados;
+ * - Redimensiona mantendo proporção (máx. 1400px de largura) e converte para WebP;
+ * - Grava de forma assíncrona em uploads/events/.
+ */
+export const processEventBannerUpload = async (file) => {
+  if (!file || !Buffer.isBuffer(file.buffer)) {
+    const err = new Error('Arquivo de imagem inválido.');
+    err.status = 400;
+    err.expose = true;
+    throw err;
+  }
+
+  if (!hasValidImageSignature(file.buffer)) {
+    const err = new Error('O arquivo enviado não é uma imagem válida (JPG, PNG, WEBP ou GIF).');
+    err.status = 400;
+    err.expose = true;
+    throw err;
+  }
+
+  await fs.mkdir(EVENTS_DIR, { recursive: true });
+
+  const filename = `event-${Date.now()}-${crypto.randomBytes(8).toString('hex')}.webp`;
+  const outputPath = path.join(EVENTS_DIR, filename);
+
+  try {
+    await sharp(file.buffer, { limitInputPixels: 25_000_000 })
+      .rotate()
+      .resize({ width: 1400, withoutEnlargement: true })
+      .webp({ quality: 84 })
+      .toFile(outputPath);
+  } catch {
+    const err = new Error('Não foi possível processar a imagem de banner. Tente outro arquivo.');
+    err.status = 400;
+    err.expose = true;
+    throw err;
+  }
+
+  return `/uploads/events/${filename}`;
+};
+
+/**
+ * Processa e otimiza a imagem de capa/banner de um artigo científico:
+ * - Aceita tanto arquivo em memória (file.buffer) quanto temporário em disco (file.path);
+ * - Valida tamanho (máx. 8 MB) e magic bytes reais da imagem;
+ * - Corrige orientação EXIF, remove metadados e converte para WebP (máx. 1200px);
+ * - Remove o arquivo temporário em disco (se houver) ao finalizar.
+ */
+export const processArticleCoverUpload = async (file) => {
+  const tempPath = file?.path || null;
+
+  try {
+    if (!file || (!Buffer.isBuffer(file.buffer) && !tempPath)) {
+      const err = new Error('Arquivo de imagem inválido.');
+      err.status = 400;
+      err.expose = true;
+      throw err;
+    }
+
+    if (file.size && file.size > 8 * 1024 * 1024) {
+      const err = new Error('A imagem de banner deve ter no máximo 8 MB.');
+      err.status = 400;
+      err.expose = true;
+      throw err;
+    }
+
+    const buffer = Buffer.isBuffer(file.buffer) ? file.buffer : await fs.readFile(tempPath);
+
+    if (!hasValidImageSignature(buffer)) {
+      const err = new Error('O arquivo enviado não é uma imagem válida (JPG, PNG, WEBP ou GIF).');
+      err.status = 400;
+      err.expose = true;
+      throw err;
+    }
+
+    await fs.mkdir(ARTICLES_COVERS_DIR, { recursive: true });
+
+    const filename = `cover-${Date.now()}-${crypto.randomBytes(8).toString('hex')}.webp`;
+    const outputPath = path.join(ARTICLES_COVERS_DIR, filename);
+
+    try {
+      await sharp(buffer, { limitInputPixels: 25_000_000 })
+        .rotate()
+        .resize({ width: 1200, withoutEnlargement: true })
+        .webp({ quality: 84 })
+        .toFile(outputPath);
+    } catch {
+      const err = new Error('Não foi possível processar a imagem de banner. Tente outro arquivo.');
+      err.status = 400;
+      err.expose = true;
+      throw err;
+    }
+
+    return `/uploads/articles/covers/${filename}`;
+  } finally {
+    if (tempPath) {
+      await fs.unlink(tempPath).catch(() => {});
+    }
+  }
 };

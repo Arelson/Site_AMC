@@ -1,0 +1,245 @@
+/* Gestão de Eventos e Visualização de Inscritos — Padrão Institucional AMC */
+
+.eventos-titulo-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--amc-navy, #1a1a40);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.eventos-titulo-cell:hover {
+  text-decoration: underline;
+}
+
+.btn-inscritos-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--amc-border-strong, #cbd5e1);
+  background-color: var(--amc-surface-subtle, #f8fafc);
+  color: var(--amc-navy, #1a1a40);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-inscritos-pill:hover {
+  background-color: var(--amc-navy, #1a1a40);
+  border-color: var(--amc-navy, #1a1a40);
+  color: #ffffff;
+}
+
+.btn-acao-pdf {
+  color: #b91c1c;
+}
+
+.btn-acao-pdf:hover {
+  background-color: var(--amc-danger-bg, #fef2f2);
+  border-color: var(--amc-danger-border, #fecaca);
+}
+
+.btn-acao-inscritos {
+  color: var(--amc-navy, #1a1a40);
+}
+
+.btn-acao-inscritos:hover {
+  background-color: var(--amc-navy-soft, rgba(26, 26, 64, 0.08));
+  border-color: var(--amc-navy, #1a1a40);
+}
+
+/* --- TELA DE INSCRITOS DO EVENTO --- */
+.inscritos-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--amc-font, 'Inter', system-ui, sans-serif);
+}
+
+.inscritos-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--amc-border, #e2e8f0);
+}
+
+.inscritos-topo-esquerda {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-voltar-eventos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--amc-border-strong, #cbd5e1);
+  background-color: var(--amc-surface, #ffffff);
+  color: var(--amc-navy, #1a1a40);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-voltar-eventos:hover {
+  background-color: var(--amc-surface-subtle, #f8fafc);
+  border-color: var(--amc-navy, #1a1a40);
+}
+
+.inscritos-evento-titulo {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--amc-navy, #1a1a40);
+}
+
+.inscritos-evento-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.86rem;
+  color: var(--amc-text-muted, #64748b);
+}
+
+.inscritos-evento-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inscritos-acoes-export {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-export-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  background-color: var(--amc-navy, #1a1a40);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(26, 26, 64, 0.18);
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+.btn-export-pdf:hover:not(:disabled) {
+  background-color: var(--amc-navy-hover, #25255a);
+  transform: translateY(-1px);
+}
+
+.btn-export-csv {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--amc-border-strong, #cbd5e1);
+  background-color: var(--amc-surface, #ffffff);
+  color: var(--amc-navy, #1a1a40);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-export-csv:hover:not(:disabled) {
+  background-color: var(--amc-surface-subtle, #f8fafc);
+  border-color: var(--amc-navy, #1a1a40);
+}
+
+.btn-export-pdf:disabled,
+.btn-export-csv:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.inscritos-barra-busca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inscritos-busca-input-box {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--amc-surface, #ffffff);
+  border: 1px solid var(--amc-border-strong, #cbd5e1);
+  border-radius: 10px;
+  padding: 0 14px;
+  height: 42px;
+}
+
+.inscritos-busca-input-box:focus-within {
+  border-color: var(--amc-navy, #1a1a40);
+  box-shadow: var(--amc-focus-ring, 0 0 0 3px rgba(26, 26, 64, 0.12));
+}
+
+.inscritos-busca-input-box input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.9rem;
+  color: var(--amc-text, #0f172a);
+}
+
+.inscritos-contador-badge {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background-color: var(--amc-navy-soft, rgba(26, 26, 64, 0.08));
+  color: var(--amc-navy, #1a1a40);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.inscritos-email-link {
+  color: var(--amc-navy, #1a1a40);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.inscritos-email-link:hover {
+  text-decoration: underline;
+}
+
+.inscritos-tabela-wrapper {
+  overflow-x: auto;
+}
+
+@media (max-width: 680px) {
+  .inscritos-acoes-export {
+    width: 100%;
+  }
+
+  .btn-export-pdf,
+  .btn-export-csv {
+    flex: 1;
+    justify-content: center;
+  }
+}

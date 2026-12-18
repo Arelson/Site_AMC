@@ -78,10 +78,10 @@ const REDES_SOCIAIS = [
 ];
 
 const CONTATOS = {
-  email: 'contato@amc.org.br',
+  email: 'secretaria@amc-ma.org',
   telefone: '(98) 0000-0000',
   telefoneHref: 'tel:+559800000000',
-  enderecoLinha1: 'São Luís, Maranhão — Brasil',
+  enderecoLinha1: 'Av. dos Portugueses, 1966 - Vila Bacanga, São Luís-MA, 65080-805',
   mapsUrl:
     'https://maps.app.goo.gl/FUHD5PDkRz28vBFX8',
 };

@@ -162,7 +162,13 @@ export default function PortalEventos() {
             <article key={evento.id} className="noticia-card">
               <div className="card-imagem-wrapper">
                 <img 
-                  src={evento.banner || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'} 
+                  src={
+                    evento.banner
+                      ? (evento.banner.startsWith('http') || evento.banner.startsWith('data:image')
+                          ? evento.banner
+                          : `${apiURL}${evento.banner.startsWith('/') ? '' : '/'}${evento.banner}`)
+                      : 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
+                  } 
                   alt={evento.title} 
                   className="card-imagem"
                   style={{ filter: jaPassou ? 'grayscale(80%)' : 'none' }} // Deixa cinza se já passou

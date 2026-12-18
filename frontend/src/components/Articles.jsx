@@ -8,6 +8,7 @@ export default function Artigo() {
     const { id } = useParams();
     const [artigo, setArtigo] = useState(null);
     const [erro, setErro] = useState(false);
+    const [capaErro, setCapaErro] = useState(false);
 
     useEffect(() => {
     const carregarArtigo = async () => {
@@ -31,8 +32,17 @@ export default function Artigo() {
     if (erro) return <div className='loading'>Artigo não encontrado.</div>;
     if (!artigo) return <div className='loading'>Carregando artigo acadêmico...</div>;
 
-    // Monta as URLs completas para a capa e para o PDF (já que o backend salva apenas o caminho relativo)
-    const urlCapa = artigo.coverImage ? `${apiURL}${artigo.coverImage}` : null;
+    // Monta as URLs completas para a capa, avatar e PDF (suporta caminho relativo e URL externa)
+    const urlCapa = artigo.coverImage
+        ? artigo.coverImage.startsWith('http')
+            ? artigo.coverImage
+            : `${apiURL}${artigo.coverImage}`
+        : null;
+    const urlAvatar = artigo.author?.avatarUrl
+        ? artigo.author.avatarUrl.startsWith('http')
+            ? artigo.author.avatarUrl
+            : `${apiURL}${artigo.author.avatarUrl}`
+        : null;
     const urlPdf = `${apiURL}${artigo.pdfUrl}`;
 
     return (
@@ -43,10 +53,15 @@ export default function Artigo() {
 
             <article className='post-artigo'>
                 
-                {/* Capa Gerada Automaticamente pelo pdf2pic */}
-                {urlCapa && (
+                {/* Banner / Capa do Artigo */}
+                {urlCapa && !capaErro && (
             <div className='post-capa'>
-                <img src={urlCapa} alt="Capa do Artigo" style={{ objectFit: 'contain', backgroundColor: '#f1f5f9' }}/>
+                <img
+                    src={urlCapa}
+                    alt={`Capa do artigo ${artigo.title}`}
+                    style={{ objectFit: 'cover', backgroundColor: '#f1f5f9' }}
+                    onError={() => setCapaErro(true)}
+                />
             </div>
             )}
 
@@ -69,9 +84,8 @@ export default function Artigo() {
             {/* Box do Autor */}
             <div className="autor-info-box">
                 <div className="autor-avatar">
-                {artigo.author?.avatarUrl ? (
-                    <img className="autor-avatar-img" src={`${apiURL}${artigo.author?.avatarUrl}`
-                } alt={artigo.author?.name } />
+                {urlAvatar ? (
+                    <img className="autor-avatar-img" src={urlAvatar} alt={artigo.author?.name} />
               ) : (artigo.author?.name.charAt(0).toUpperCase())}
                 </div>
                 <div className="autor-detalhes">

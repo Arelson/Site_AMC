@@ -18,10 +18,13 @@ import {
   Bold, Italic, Underline as UnderlineIcon, Quote, Code, 
   List, ListOrdered, IndentIncrease, IndentDecrease, 
   AlignLeft, AlignCenter, AlignRight, AlignJustify, 
-  Link as LinkIcon, Video, Image as ImageIcon, Upload, Sigma 
+  Link as LinkIcon, Video, Image as ImageIcon, Upload, Sigma, X
 } from 'lucide-react';
 
 import 'katex/dist/katex.min.css';
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_BANNER_BYTES = 8 * 1024 * 1024;
 
 // --- COMPONENTE DA BARRA DE FERRAMENTAS ---
 const MenuBar = ({ editor }) => {
@@ -132,6 +135,12 @@ const MenuBar = ({ editor }) => {
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+const resolverBannerUrl = (banner) => {
+  if (!banner) return '';
+  if (banner.startsWith('http') || banner.startsWith('data:image')) return banner;
+  return `${apiURL}${banner.startsWith('/') ? '' : '/'}${banner}`;
+};
+
 // --- COMPONENTE PRINCIPAL ---
 export default function EditarPost({ postId, voltarParaLista }) {
   const [titulo, setTitulo] = useState('');
@@ -139,13 +148,23 @@ export default function EditarPost({ postId, voltarParaLista }) {
   const [palavrasChave, setPalavrasChave] = useState('');
   
   // Estados para gerir os ficheiros físicos e URLs existentes
+  const [bannerAtual, setBannerAtual] = useState('');
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState('');
+  const [removerBanner, setRemoverBanner] = useState(false);
+  const [previewErro, setPreviewErro] = useState(false);
   const [pdfExistente, setPdfExistente] = useState('');
   const [pdfFile, setPdfFile] = useState(null);
 
   const bannerInputRef = useRef(null);
   const pdfInputRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    };
+  }, [bannerPreview]);
 
   // Inicializa o Tiptap Editor
   const editor = useEditor({
@@ -182,8 +201,12 @@ export default function EditarPost({ postId, voltarParaLista }) {
           setConteudo(post.content);
           setPalavrasChave(post.keywords || '');
           
-          setBannerUrl(post.banner || '');
-          setPdfExistente(post.pdf || ''); 
+          const bannerCarregado = post.banner || '';
+          setBannerAtual(bannerCarregado);
+          setBannerUrl(bannerCarregado.startsWith('http') ? bannerCarregado : '');
+          setRemoverBanner(false);
+          setPreviewErro(false);
+          setPdfExistente(post.pdfUrl || ''); 
 
           if (editor) {
             editor.commands.setContent(post.content);
@@ -202,17 +225,54 @@ export default function EditarPost({ postId, voltarParaLista }) {
 
   // Funções de manipulação de upload
   const handleBannerUpload = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      setBannerFile(file);
-      setBannerUrl(''); // Limpa a URL se anexar um ficheiro
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      alert('Envie uma imagem nos formatos JPG, PNG, WEBP ou GIF.');
+      event.target.value = '';
+      return;
     }
+
+    if (file.size > MAX_BANNER_BYTES) {
+      alert('A imagem do banner deve ter no máximo 8 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(file);
+    setBannerPreview(URL.createObjectURL(file));
+    setBannerUrl('');
+    setRemoverBanner(false);
+    setPreviewErro(false);
   };
 
   const handleBannerUrlChange = (e) => {
-    setBannerUrl(e.target.value);
-    if (bannerFile) setBannerFile(null);
+    const valor = e.target.value;
+    setBannerUrl(valor);
+    setRemoverBanner(false);
+    setPreviewErro(false);
+    if (bannerFile) {
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+      setBannerFile(null);
+      setBannerPreview('');
+      if (bannerInputRef.current) bannerInputRef.current.value = '';
+    }
   };
+
+  const handleRemoverBanner = () => {
+    if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(null);
+    setBannerPreview('');
+    setBannerUrl('');
+    setBannerAtual('');
+    setRemoverBanner(true);
+    setPreviewErro(false);
+    if (bannerInputRef.current) bannerInputRef.current.value = '';
+  };
+
+  const previewAtivo = bannerPreview || bannerUrl.trim() || (!removerBanner ? resolverBannerUrl(bannerAtual) : '');
 
   const handlePdfUpload = (event) => {
     const file = event.target.files[0];
@@ -235,8 +295,10 @@ export default function EditarPost({ postId, voltarParaLista }) {
 
     if (bannerFile) {
       formData.append('banner', bannerFile);
-    } else if (bannerUrl) {
-      formData.append('bannerUrl', bannerUrl);
+    } else if (removerBanner) {
+      formData.append('removeBanner', 'true');
+    } else if (bannerUrl.trim()) {
+      formData.append('bannerUrl', bannerUrl.trim());
     }
 
     if (pdfFile) {
@@ -291,29 +353,69 @@ export default function EditarPost({ postId, voltarParaLista }) {
             <input
               type="text"
               className="input-extra"
-              placeholder="URL da Imagem de Capa (Banner)..."
+              placeholder={
+                bannerFile
+                  ? `Novo arquivo: ${bannerFile.name}`
+                  : bannerAtual && !bannerAtual.startsWith('http')
+                    ? 'Banner atual salvo no servidor (cole uma URL ou envie outra imagem para trocar)'
+                    : 'URL da Imagem de Capa (Banner)...'
+              }
               value={bannerUrl}
               onChange={handleBannerUrlChange} 
               disabled={!!bannerFile}
             />
-            <button className="btn-upload-banner" onClick={() => bannerInputRef.current.click()}>
-              <Upload size={18} /> {bannerFile ? bannerFile.name : 'Substituir Imagem'}
+            <button type="button" className="btn-upload-banner" onClick={() => bannerInputRef.current.click()}>
+              <Upload size={18} /> {bannerFile ? 'Trocar Banner' : previewAtivo ? 'Substituir Imagem' : 'Upload Banner'}
             </button>
             <input 
               type="file" 
-              accept="image/*" 
+              accept="image/jpeg,image/png,image/webp,image/gif" 
               ref={bannerInputRef} 
               onChange={handleBannerUpload} 
               style={{ display: 'none' }} 
             />
           </div>
 
+          {previewAtivo && (
+            <div className="banner-preview-box">
+              {previewErro ? (
+                <div className="banner-preview-erro">
+                  Não foi possível carregar a pré-visualização desta imagem. Verifique a URL ou envie um arquivo.
+                </div>
+              ) : (
+                <img
+                  src={previewAtivo}
+                  alt="Pré-visualização do banner da postagem"
+                  className="banner-preview-img"
+                  onError={() => setPreviewErro(true)}
+                />
+              )}
+              <div className="banner-preview-bar">
+                <span>
+                  {bannerFile
+                    ? `Novo arquivo selecionado: ${bannerFile.name}`
+                    : bannerUrl.trim() && bannerUrl.trim() !== bannerAtual
+                      ? 'Pré-visualização da nova URL'
+                      : 'Banner atual da postagem'}
+                </span>
+                <button type="button" className="btn-remover-banner" onClick={handleRemoverBanner}>
+                  <X size={14} /> Remover banner
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ÁREA DO PDF (NOVA) */}
           <div className='opcoes-extras banner-area' style={{ backgroundColor: '#f9fafb', borderRadius: '8px' }}>
             <span className="input-extra" style={{ display: 'flex', alignItems: 'center', color: '#4b5563', border: 'none', background: 'transparent' }}>
                {pdfFile ? `Novo PDF: ${pdfFile.name}` : pdfExistente ? `PDF Atual: ${pdfExistente.split('/').pop()}` : 'Nenhum PDF anexado.'}
             </span>
-            <button className="btn-upload-banner" style={{ backgroundColor: '#dc2626' }} onClick={() => pdfInputRef.current.click()}>
+            <button
+              type="button"
+              className="btn-upload-banner"
+              style={{ backgroundColor: '#dc2626', color: '#ffffff', borderColor: '#dc2626' }}
+              onClick={() => pdfInputRef.current.click()}
+            >
               <Upload size={18} /> {pdfExistente ? 'Substituir PDF' : 'Anexar Novo PDF'}
             </button>
             <input 

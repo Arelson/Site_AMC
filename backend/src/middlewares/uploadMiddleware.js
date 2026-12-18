@@ -55,11 +55,43 @@ const makeStorage = (resolveDir, prefix) =>
 
 const MB = 1024 * 1024;
 
-// --- Artigos (PDF) ---
+// --- Artigos (PDF + capa/banner opcional) ---
 export const uploadPdf = multer({
   storage: makeStorage(() => path.join(uploadsRoot, 'articles'), 'artigo'),
   fileFilter: makeFilter(PDF_MIMES, 'Apenas arquivos .pdf são permitidos.'),
   limits: { fileSize: 10 * MB },
+});
+
+export const uploadArticle = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      try {
+        const dir =
+          file.fieldname === 'banner'
+            ? path.join(uploadsRoot, 'articles', 'covers')
+            : path.join(uploadsRoot, 'articles');
+        cb(null, ensureDir(dir));
+      } catch (error) {
+        cb(error);
+      }
+    },
+    filename: (req, file, cb) => {
+      const prefix = file.fieldname === 'banner' ? 'tmp-cover' : 'artigo';
+      cb(null, randomName(prefix, file.mimetype));
+    },
+  }),
+  fileFilter: (req, file, cb) => {
+    if (file.fieldname === 'pdf') {
+      if (PDF_MIMES.includes(file.mimetype)) return cb(null, true);
+      return cb(badFile('O arquivo do artigo deve estar no formato PDF.'));
+    }
+    if (file.fieldname === 'banner') {
+      if (IMAGE_MIMES.includes(file.mimetype)) return cb(null, true);
+      return cb(badFile('A imagem de banner deve ser JPG, PNG, WEBP ou GIF.'));
+    }
+    return cb(badFile('Campo de arquivo inválido.'));
+  },
+  limits: { fileSize: 10 * MB, files: 2 },
 });
 
 // --- Avatares (mantidos em memória para validação de magic bytes e otimização WebP via sharp) ---
@@ -91,4 +123,11 @@ export const uploadDocument = multer({
   storage: makeStorage(() => path.join(uploadsRoot, 'documents'), 'doc'),
   fileFilter: makeFilter(PDF_MIMES, 'Apenas PDF são permitidos.'),
   limits: { fileSize: 15 * MB },
+});
+
+// --- Banner de eventos (em memória para validação de magic bytes e otimização WebP) ---
+export const uploadEventBanner = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: makeFilter(IMAGE_MIMES, 'Envie uma imagem JPG, PNG, WEBP ou GIF para o banner.'),
+  limits: { fileSize: 8 * MB, files: 1 },
 });

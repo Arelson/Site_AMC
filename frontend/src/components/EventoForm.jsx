@@ -40,15 +40,15 @@ export default function EventoForms() {
       });
 
       if(resposnse.ok){
-        alert('Inscrição relaizada');
+        alert('Inscrição realizada com sucesso!');
         // Redireciona de volta para a página do evento
-        navigate(`${apiURL}/evento/${id}`);
+        navigate(`/eventos/${id}`);
       }else{
         const errorData = await resposnse.json();
         alert(`Erro: ${errorData.error}`);
       };   
       
-    } catch (error) {
+    } catch {
       alert('Erro ao processar inscrição. Tente novamente.');
     } finally {
       setEnviando(false);
