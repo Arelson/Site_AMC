@@ -19,6 +19,13 @@ const calcularTempoLeitura = (conteudoHtml) => {
   return tempoLeitura > 0 ? tempoLeitura : 1;
 };
 
+const STATUS_LABELS = {
+  REVISAO: { label: 'Em Revisão', classe: 'revisao' },
+  RASCUNHO: { label: 'Rascunho', classe: 'rascunho' },
+  BLOQUEADO: { label: 'Bloqueado', classe: 'bloqueado' },
+  OCULTO: { label: 'Oculto', classe: 'oculto' },
+};
+
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export default function Post() {
@@ -28,16 +35,25 @@ export default function Post() {
   const [conteudoFormatado, setConteudoFormatado] = useState('');
 
   useEffect(() => {
+    let ativo = true;
+
     const carregarPost = async () => {
       try {
-        const response = await fetch(`${apiURL}/api/posts/${id}`);
+        const token = localStorage.getItem('token');
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const response = await fetch(`${apiURL}/api/posts/${id}`, {
+          cache: 'no-store',
+          headers,
+        });
+
+        if (!ativo) return;
 
         if (response.ok) {
           const data = await response.json();
           setPost(data);
           
           // Tratamento infalível para as fórmulas matemáticas
-          const htmlComMatematica = data.content.replace(/\$\$(.*?)\$\$/g, '<span class="math-tex" data-math="$1"></span>');
+          const htmlComMatematica = (data.content || '').replace(/\$\$(.*?)\$\$/g, '<span class="math-tex" data-math="$1"></span>');
           setConteudoFormatado(sanitizeHtml(htmlComMatematica));
 
         } else {
@@ -45,10 +61,14 @@ export default function Post() {
         }
       } catch (error) {
         console.error('Erro ao carregar post', error);
-        setErro(true);
+        if (ativo) setErro(true);
       }
     };
     carregarPost();
+
+    return () => {
+      ativo = false;
+    };
   }, [id]);
 
   useEffect(() => {
@@ -93,12 +113,29 @@ export default function Post() {
   if (!post) return <div className='loading'>Carregando postagem...</div>;
 
   const urlPdf = `${apiURL}${post.pdfUrl}`;
+  const avatarUrl = post.author?.avatarUrl
+    ? post.author.avatarUrl.startsWith('http')
+      ? post.author.avatarUrl
+      : `${apiURL}${post.author.avatarUrl}`
+    : '';
+  const statusNaoPublicado = post.status && post.status !== 'PUBLICADO'
+    ? STATUS_LABELS[post.status] || { label: post.status, classe: 'rascunho' }
+    : null;
 
   return (
     <div className='leitura-container'>
       <Link to="/post" className="btn-voltar">
         ← Voltar para a Home
       </Link>
+
+      {statusNaoPublicado && (
+        <div className={`post-status-alerta post-status-alerta--${statusNaoPublicado.classe}`}>
+          <span className="post-status-pill">{statusNaoPublicado.label}</span>
+          <span>
+            Visualização restrita: esta postagem não está pública e aparece apenas para o autor e administradores.
+          </span>
+        </div>
+      )}
 
       <article className='post-artigo'>
         {post.banner && (
@@ -126,10 +163,9 @@ export default function Post() {
 
           <div className="autor-info-box">
             <div className="autor-avatar">
-              {post.author?.avatarUrl ? (
-                <img className="autor-avatar-img" src={`${apiURL}${post.author?.avatarUrl}`
-                } alt={post.author?.name } />
-              ) : (post.author?.name.charAt(0).toUpperCase())}
+              {avatarUrl ? (
+                <img className="autor-avatar-img" src={avatarUrl} alt={post.author?.name} />
+              ) : (post.author?.name?.charAt(0).toUpperCase() || 'A')}
             </div>
             <div className="autor-detalhes">
               <strong>{post.author?.name}</strong>

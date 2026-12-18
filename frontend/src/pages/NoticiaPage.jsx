@@ -20,9 +20,19 @@ export default function NoticiaPage() {
   const conteudoRef = useRef(null);
 
   useEffect(() => {
+    let ativo = true;
+
     const buscarNoticia = async () => {
       try {
-        const response = await fetch(`${apiURL}/api/news/${id}`);
+        const token = localStorage.getItem('token');
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const response = await fetch(`${apiURL}/api/news/${id}`, {
+          cache: 'no-store',
+          headers,
+        });
+
+        if (!ativo) return;
+
         if (response.ok) {
           const dados = await response.json();
           setNoticia(dados);
@@ -31,15 +41,19 @@ export default function NoticiaPage() {
         }
       } catch (error) {
         console.error('Erro ao carregar a notícia:', error);
-        setErro('Ocorreu um erro ao carregar a página.');
+        if (ativo) setErro('Ocorreu um erro ao carregar a página.');
       } finally {
-        setLoading(false);
+        if (ativo) setLoading(false);
       }
     };
 
     if (id) {
       buscarNoticia();
     }
+
+    return () => {
+      ativo = false;
+    };
   }, [id]);
 
   // Efeito colateral focado em renderizar as equações matemáticas sempre que a notícia carregar

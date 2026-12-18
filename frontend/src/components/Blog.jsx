@@ -60,7 +60,6 @@ function BlogCard({ post }) {
             <span>Blog AMC</span>
           </div>
         )}
-        <span className="feed-card-badge">Blog</span>
       </div>
 
       <div className="blog-card-body">

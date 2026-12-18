@@ -99,9 +99,13 @@ export const readPosts = async (req, res) => {
 
 export const getPostById = async (req, res) => {
   try {
-    const { id } = req.params;
+    const postId = Number(req.params.id);
+    if (!Number.isInteger(postId)) {
+      return res.status(400).json({ error: "ID de postagem inválido." });
+    }
+
     const post = await prisma.post.findUnique({
-      where: { id: Number(id) },
+      where: { id: postId },
       include: {
         author: {
           select: {
@@ -116,9 +120,14 @@ export const getPostById = async (req, res) => {
       return res.status(404).json({ error: "Postagem não encontrada" });
     }
 
-    // Rascunhos/bloqueados só aparecem para o autor ou administradores
-    if (post.status !== "PUBLICADO" && !canManage(req, post.authorId)) {
-      return res.status(404).json({ error: "Postagem não encontrada" });
+    res.set("Vary", "Authorization");
+
+    // Rascunhos/em revisão/bloqueados só aparecem para o autor ou administradores
+    if (post.status !== "PUBLICADO") {
+      res.set("Cache-Control", "private, no-store");
+      if (!canManage(req, post.authorId)) {
+        return res.status(404).json({ error: "Postagem não encontrada" });
+      }
     }
 
     return res.status(200).json(post);

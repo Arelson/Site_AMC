@@ -33,6 +33,54 @@
   cursor: pointer;
   margin-bottom: 20px;
   font-weight: bold;
+  display: inline-block;
+}
+.post-status-alerta {
+  max-width: 850px;
+  margin: 0 auto 20px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.post-status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background-color: #64748b;
+  color: #ffffff;
+}
+.post-status-alerta--revisao {
+  background-color: #fefce8;
+  border-color: #fde047;
+  color: #854d0e;
+}
+.post-status-alerta--revisao .post-status-pill {
+  background-color: #ca8a04;
+}
+.post-status-alerta--bloqueado {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.post-status-alerta--bloqueado .post-status-pill {
+  background-color: #dc2626;
+}
+.post-status-alerta--rascunho,
+.post-status-alerta--oculto {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
 }
 .post-capa img {
   width: 100%;

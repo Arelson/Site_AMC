@@ -67,7 +67,7 @@ const REDES_SOCIAIS = [
   },
   {
     nome: 'Facebook',
-    url: 'https://www.facebook.com/',
+    url: 'https://www.facebook.com/profile.php?id=100090051582558',
     icone: IconFacebook,
   },
   {
