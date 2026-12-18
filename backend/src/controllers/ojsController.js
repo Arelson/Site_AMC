@@ -15,6 +15,7 @@ const getConfig = () => {
 };
 
 const journalUrl = (publicBase, urlPath) => `${publicBase}/index.php/${urlPath}`;
+const journalLoginUrl = (urlBase) => `${String(urlBase || "").replace(/\/+$/, "")}/login`;
 
 const toPublicUrl = (url, cfg) => {
   if (!url || typeof url !== "string") return null;
@@ -140,6 +141,7 @@ const enriquecerRevista = async (ctx, cfg) => {
     description: descricao,
     coverImage: coverImage || null,
     url: urlFinal,
+    loginUrl: journalLoginUrl(urlFinal),
   };
 };
 
@@ -181,6 +183,7 @@ export const buscarRevistasOjs = async () => {
   } else if (cfg.journal) {
     // Fallback: se o token só tiver acesso à revista configurada no .env
     const coverFallback = await buscarCapaUltimaEdicao(cfg.journal, cfg);
+    const urlFallback = journalUrl(cfg.publicBase, cfg.journal);
     revistas = [
       {
         id: cfg.journal,
@@ -189,7 +192,8 @@ export const buscarRevistasOjs = async () => {
         acronym: "",
         description: "",
         coverImage: coverFallback,
-        url: journalUrl(cfg.publicBase, cfg.journal),
+        url: urlFallback,
+        loginUrl: journalLoginUrl(urlFallback),
       },
     ];
   } else if (ultimoErro) {
@@ -283,18 +287,25 @@ export const listarArtigosOjs = async (req, res) => {
 };
 
 export const listarRevistasOjs = async (req, res) => {
+  const cfg = getConfig();
+  const ojsPortalLoginUrl = cfg.publicBase ? `${cfg.publicBase}/index.php/index/login` : null;
+
   try {
     const search = String(req.query.search || "").trim().toLowerCase();
     let revistas = await buscarRevistasOjs();
     if (search) {
       revistas = revistas.filter((r) =>
-        `${r.name} ${r.acronym} ${r.description}`.toLowerCase().includes(search),
+        `${r.name} ${r.acronym} ${r.description} ${r.urlPath}`.toLowerCase().includes(search),
       );
     }
-    return res.status(200).json({ revistas });
+    return res.status(200).json({ revistas, ojsPortalLoginUrl });
   } catch (error) {
     console.error("Erro ao consultar revistas no OJS:", error.message);
-    return res.status(200).json({ revistas: [], erro: "OJS indisponível no momento." });
+    return res.status(200).json({
+      revistas: [],
+      ojsPortalLoginUrl,
+      erro: "OJS indisponível no momento.",
+    });
   }
 };
 

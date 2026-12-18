@@ -9,6 +9,7 @@ import GestaoBlogAdmin from '../utils/GestaoBlogAdm.jsx';
 import GestaoArtigosMember from '../utils/GestaoArtigoMember.jsx';
 import GestaoDocumentos from '../utils/GestaoDocs.jsx';
 import GestaoAbout from '../utils/GestaoAbout.jsx';
+import GestaoRevista from '../utils/GestaoRevista.jsx';
 import FormCriarMembro from './CriarMembro.jsx';
 import FormEditarMembro from './EditarMembro.jsx';
 
@@ -576,11 +577,7 @@ export default function GestaoConteudo({
         {/* ================= DEMAIS ABAS DO ADMIN ================= */}
         {abaAdmin === 'NOTICIAS' && <GestaoNoticias />}
         {abaAdmin === 'EVENTOS' && <GestaoEventos />}
-        {abaAdmin === 'REVISTAS' && (
-          <p style={{ padding: '20px' }}>
-            Gestão de Revistas/Ebooks - Em construção...
-          </p>
-        )}
+        {abaAdmin === 'REVISTAS' && <GestaoRevista />}
         {abaAdmin === 'DOCUMENTOS' && <GestaoDocumentos />}
         {abaAdmin === 'BLOG' && <GestaoBlogAdmin />}
         {abaAdmin === 'SOBRE' && <GestaoAbout />}

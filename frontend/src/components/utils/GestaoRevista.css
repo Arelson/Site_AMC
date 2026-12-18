@@ -1,0 +1,490 @@
+/* Gestão de Revistas (Painel Admin) — Padrão Institucional AMC */
+
+.gestao-revista-container {
+  padding: 0;
+  width: 100%;
+  margin: 0 auto;
+  font-family: var(--amc-font, 'Inter', system-ui, sans-serif);
+}
+
+/* --- CABEÇALHO --- */
+.gestao-revista-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--amc-border, #e2e8f0);
+}
+
+.gestao-revista-titulo {
+  margin: 0 0 4px 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--amc-navy, #1a1a40);
+  letter-spacing: -0.01em;
+}
+
+.gestao-revista-subtitulo {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--amc-text-muted, #64748b);
+  max-width: 640px;
+  line-height: 1.45;
+}
+
+.gestao-revista-header-acoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-revista-primario {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  background-color: var(--amc-navy, #1a1a40);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(26, 26, 64, 0.18);
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+.btn-revista-primario:hover {
+  background-color: var(--amc-navy-hover, #25255a);
+  transform: translateY(-1px);
+}
+
+.btn-revista-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--amc-border-strong, #cbd5e1);
+  background-color: var(--amc-surface, #ffffff);
+  color: var(--amc-navy, #1a1a40);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-revista-secundario:hover:not(:disabled) {
+  background-color: var(--amc-surface-subtle, #f8fafc);
+  border-color: var(--amc-navy, #1a1a40);
+}
+
+.btn-revista-secundario:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.girando {
+  animation: gestaoRevistaSpin 0.9s linear infinite;
+}
+
+@keyframes gestaoRevistaSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* --- BARRA DE BUSCA E CONTADOR --- */
+.gestao-revista-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.gestao-revista-busca {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--amc-surface, #ffffff);
+  border: 1px solid var(--amc-border-strong, #cbd5e1);
+  border-radius: 10px;
+  padding: 0 14px;
+  height: 44px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gestao-revista-busca:focus-within {
+  border-color: var(--amc-navy, #1a1a40);
+  box-shadow: var(--amc-focus-ring, 0 0 0 3px rgba(26, 26, 64, 0.12));
+}
+
+.gestao-revista-busca-icone {
+  color: var(--amc-text-muted, #64748b);
+  flex-shrink: 0;
+}
+
+.gestao-revista-busca input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.92rem;
+  color: var(--amc-text, #0f172a);
+}
+
+.gestao-revista-busca-limpar {
+  background: transparent;
+  border: none;
+  color: var(--amc-text-muted, #64748b);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+
+.gestao-revista-busca-limpar:hover {
+  color: var(--amc-navy, #1a1a40);
+}
+
+.gestao-revista-contador {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background-color: var(--amc-navy-soft, rgba(26, 26, 64, 0.08));
+  color: var(--amc-navy, #1a1a40);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* --- ALERTA --- */
+.gestao-revista-alerta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background-color: var(--amc-danger-bg, #fef2f2);
+  border: 1px solid var(--amc-danger-border, #fecaca);
+  color: var(--amc-danger-text, #b91c1c);
+  font-size: 0.88rem;
+  font-weight: 500;
+  margin-bottom: 18px;
+}
+
+/* --- GRID E CARDS --- */
+.gestao-revista-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 22px;
+}
+
+.gestao-revista-card {
+  background-color: var(--amc-surface, #ffffff);
+  border: 1px solid var(--amc-border, #e2e8f0);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--amc-shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.04));
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.gestao-revista-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(26, 26, 64, 0.11);
+  border-color: var(--amc-border-strong, #cbd5e1);
+}
+
+.gestao-revista-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.gestao-revista-capa {
+  position: relative;
+  width: 100%;
+  height: 205px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gestao-revista-capa.com-imagem {
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  padding: 14px;
+}
+
+.gestao-revista-capa-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+  transition: transform 0.25s ease;
+}
+
+.gestao-revista-card:hover .gestao-revista-capa-img {
+  transform: scale(1.03);
+}
+
+.gestao-revista-capa.sem-imagem {
+  background: linear-gradient(135deg, #1a1a40 0%, #2a2a68 100%);
+}
+
+.gestao-revista-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #ffffff;
+  text-align: center;
+  padding: 16px;
+}
+
+.gestao-revista-placeholder-icone {
+  color: var(--amc-gold, #fcc019);
+}
+
+.gestao-revista-placeholder span {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gestao-revista-badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.gestao-revista-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.gestao-revista-badge.sigla {
+  background-color: rgba(26, 26, 64, 0.92);
+  color: var(--amc-gold, #fcc019);
+}
+
+.gestao-revista-badge.publicada {
+  background-color: var(--amc-success-bg, #ecfdf5);
+  color: var(--amc-success-text, #065f46);
+  border: 1px solid var(--amc-success-border, #a7f3d0);
+}
+
+.gestao-revista-corpo {
+  padding: 18px 18px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.gestao-revista-nome {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--amc-navy, #1a1a40);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gestao-revista-slug {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 0.76rem;
+  color: var(--amc-text-muted, #64748b);
+  background-color: var(--amc-surface-subtle, #f8fafc);
+  border: 1px solid var(--amc-border, #e2e8f0);
+  padding: 2px 8px;
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.gestao-revista-desc {
+  margin: 4px 0 0 0;
+  font-size: 0.85rem;
+  color: var(--amc-text-muted, #64748b);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* --- RODAPÉ DO CARD --- */
+.gestao-revista-rodape {
+  padding: 12px 18px 18px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-login-revista {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  background-color: var(--amc-navy, #1a1a40);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: background-color 0.18s ease;
+}
+
+.btn-login-revista:hover {
+  background-color: var(--amc-navy-hover, #25255a);
+}
+
+.btn-publica-revista {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  border: 1px solid var(--amc-border-strong, #cbd5e1);
+  background-color: var(--amc-surface, #ffffff);
+  color: var(--amc-navy, #1a1a40);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-publica-revista:hover {
+  background-color: var(--amc-navy-soft, rgba(26, 26, 64, 0.08));
+  border-color: var(--amc-navy, #1a1a40);
+}
+
+/* --- ESTADO VAZIO --- */
+.gestao-revista-vazio {
+  background-color: var(--amc-surface, #ffffff);
+  border: 1px solid var(--amc-border, #e2e8f0);
+  border-radius: 14px;
+  padding: 44px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gestao-revista-vazio-icone {
+  color: #94a3b8;
+}
+
+.gestao-revista-vazio h3 {
+  margin: 4px 0 0 0;
+  font-size: 1.08rem;
+  color: var(--amc-navy, #1a1a40);
+}
+
+.gestao-revista-vazio p {
+  margin: 0;
+  max-width: 460px;
+  font-size: 0.88rem;
+  color: var(--amc-text-muted, #64748b);
+  line-height: 1.5;
+}
+
+.gestao-revista-vazio-acoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* --- SKELETON --- */
+.gestao-revista-skeleton {
+  background-color: var(--amc-surface, #ffffff);
+  border: 1px solid var(--amc-border, #e2e8f0);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.gestao-revista-skeleton-capa {
+  height: 205px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: gestaoRevistaShimmer 1.4s infinite;
+}
+
+.gestao-revista-skeleton-corpo {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gestao-revista-skeleton-linha {
+  height: 14px;
+  border-radius: 6px;
+  background-color: #e2e8f0;
+}
+
+.gestao-revista-skeleton-linha.titulo {
+  height: 18px;
+  width: 82%;
+}
+
+.gestao-revista-skeleton-linha.curta {
+  width: 55%;
+}
+
+@keyframes gestaoRevistaShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (max-width: 640px) {
+  .gestao-revista-header-acoes {
+    width: 100%;
+  }
+
+  .btn-revista-primario,
+  .btn-revista-secundario {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .gestao-revista-grid {
+    grid-template-columns: 1fr;
+  }
+}
