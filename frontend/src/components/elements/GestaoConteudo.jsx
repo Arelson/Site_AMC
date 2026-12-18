@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Search, X } from 'lucide-react';
 import './GestaoConteudo.css';
 
 import DashboardHeader from '../utils/DashboardHeader';
+import Paginacao from '../layouts/Paginacao.jsx';
 import GestaoNoticias from '../utils/GestaoNoticias';
 import GestaoBlogMember from '../utils/GestaoBlogMember.jsx';
 import GestaoEventos from '../utils/GestaoEventos.jsx';
@@ -14,6 +16,15 @@ import FormCriarMembro from './CriarMembro.jsx';
 import FormEditarMembro from './EditarMembro.jsx';
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const ITENS_POR_PAGINA_MEMBROS = 10;
+const ITENS_POR_PAGINA_CONVITES = 10;
+
+const normalizarTexto = (valor = '') =>
+  String(valor)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 
 const ABAS_ADMIN = [
   { key: 'MEMBROS', label: 'MEMBROS' },
@@ -42,6 +53,18 @@ export default function GestaoConteudo({
   const [invites, setInvites] = useState([]);
   const [criandoMembro, setCriandoMembro] = useState(false);
   const [editandoMembroId, setEditandoMembroId] = useState(null);
+
+  // Pesquisa, Filtros e Paginação — Membros Registrados
+  const [buscaMembro, setBuscaMembro] = useState('');
+  const [filtroCargoMembro, setFiltroCargoMembro] = useState('TODOS');
+  const [filtroVinculoMembro, setFiltroVinculoMembro] = useState('TODOS');
+  const [paginaMembros, setPaginaMembros] = useState(1);
+
+  // Pesquisa, Filtros e Paginação — Códigos de Convite
+  const [buscaConvite, setBuscaConvite] = useState('');
+  const [filtroStatusConvite, setFiltroStatusConvite] = useState('TODOS');
+  const [filtroRoleConvite, setFiltroRoleConvite] = useState('TODOS');
+  const [paginaConvites, setPaginaConvites] = useState(1);
 
   // Estados do Menu Suspenso e Popup de Convite
   const [inviteMenuOpen, setInviteMenuOpen] = useState(false);
@@ -229,6 +252,121 @@ export default function GestaoConteudo({
   };
 
   // =========================================================================
+  // FILTRAGEM E PAGINAÇÃO (MEMBROS E CONVITES)
+  // =========================================================================
+  const cargosDisponiveis = useMemo(() => {
+    const mapa = new Map();
+    let possuiSemCargo = false;
+
+    membrosLista.forEach((m) => {
+      const cargoLimpo = (m.cargo || '').trim();
+      if (!cargoLimpo) {
+        possuiSemCargo = true;
+        return;
+      }
+      const chave = normalizarTexto(cargoLimpo);
+      if (!mapa.has(chave)) {
+        mapa.set(chave, cargoLimpo);
+      }
+    });
+
+    const lista = Array.from(mapa.entries())
+      .sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
+      .map(([value, label]) => ({ value, label }));
+
+    if (possuiSemCargo) {
+      lista.push({ value: '__SEM_CARGO__', label: 'Sem cargo definido' });
+    }
+
+    return lista;
+  }, [membrosLista]);
+
+  const membrosFiltrados = useMemo(() => {
+    const termo = normalizarTexto(buscaMembro);
+
+    return membrosLista.filter((membro) => {
+      const cargoLimpo = (membro.cargo || '').trim();
+      const cargoNorm = normalizarTexto(cargoLimpo);
+
+      if (filtroCargoMembro === '__SEM_CARGO__') {
+        if (cargoLimpo) return false;
+      } else if (filtroCargoMembro !== 'TODOS' && cargoNorm !== filtroCargoMembro) {
+        return false;
+      }
+
+      if (filtroVinculoMembro === 'COM_CONTA' && !membro.userId) return false;
+      if (filtroVinculoMembro === 'SEM_CONTA' && membro.userId) return false;
+
+      if (!termo) return true;
+
+      const email = membro.email || membro.user?.email || '';
+      const cadeira = membro.cadeiraOcupacao || '';
+
+      return (
+        normalizarTexto(membro.name).includes(termo) ||
+        normalizarTexto(email).includes(termo) ||
+        cargoNorm.includes(termo) ||
+        normalizarTexto(cadeira).includes(termo)
+      );
+    });
+  }, [membrosLista, buscaMembro, filtroCargoMembro, filtroVinculoMembro]);
+
+  const totalPaginasMembros = Math.ceil(membrosFiltrados.length / ITENS_POR_PAGINA_MEMBROS);
+  const paginaMembrosSegura = Math.min(paginaMembros, Math.max(totalPaginasMembros, 1));
+  const membrosExibidos = membrosFiltrados.slice(
+    (paginaMembrosSegura - 1) * ITENS_POR_PAGINA_MEMBROS,
+    paginaMembrosSegura * ITENS_POR_PAGINA_MEMBROS,
+  );
+
+  const temFiltroMembroAtivo =
+    Boolean(buscaMembro.trim()) ||
+    filtroCargoMembro !== 'TODOS' ||
+    filtroVinculoMembro !== 'TODOS';
+
+  const handleLimparFiltrosMembros = () => {
+    setBuscaMembro('');
+    setFiltroCargoMembro('TODOS');
+    setFiltroVinculoMembro('TODOS');
+    setPaginaMembros(1);
+  };
+
+  const convitesFiltrados = useMemo(() => {
+    const termo = normalizarTexto(buscaConvite);
+
+    return invites.filter((invite) => {
+      if (filtroStatusConvite === 'DISPONIVEL' && invite.isUsed) return false;
+      if (filtroStatusConvite === 'UTILIZADO' && !invite.isUsed) return false;
+
+      if (filtroRoleConvite !== 'TODOS') {
+        const roleAtual = invite.role === 'ADMIN' ? 'ADMIN' : 'MEMBER';
+        if (roleAtual !== filtroRoleConvite) return false;
+      }
+
+      if (!termo) return true;
+      return normalizarTexto(invite.code).includes(termo);
+    });
+  }, [invites, buscaConvite, filtroStatusConvite, filtroRoleConvite]);
+
+  const totalPaginasConvites = Math.ceil(convitesFiltrados.length / ITENS_POR_PAGINA_CONVITES);
+  const paginaConvitesSegura = Math.min(paginaConvites, Math.max(totalPaginasConvites, 1));
+  const convitesExibidos = convitesFiltrados.slice(
+    (paginaConvitesSegura - 1) * ITENS_POR_PAGINA_CONVITES,
+    paginaConvitesSegura * ITENS_POR_PAGINA_CONVITES,
+  );
+
+  const temFiltroConviteAtivo =
+    Boolean(buscaConvite.trim()) ||
+    filtroStatusConvite !== 'TODOS' ||
+    filtroRoleConvite !== 'TODOS';
+
+  const handleLimparFiltrosConvites = () => {
+    setBuscaConvite('');
+    setFiltroStatusConvite('TODOS');
+    setFiltroRoleConvite('TODOS');
+    setPaginaConvites(1);
+  };
+
+  // =========================================================================
   // RENDER: PAINEL DO MEMBRO COMUM
   // =========================================================================
   if (!adm) {
@@ -404,7 +542,85 @@ export default function GestaoConteudo({
               {/* Tabela: Membros Registrados */}
               {abaMembrosAdmin === 'REGISTRADOS' && (
                 <div className='invites'>
-                  <h3 className='invites-title'>Lista de Membros Atuais</h3>
+                  <div className='invites-topo-bar'>
+                    <h3 className='invites-title'>Lista de Membros Atuais</h3>
+                    <span className='membros-filtros-resumo'>
+                      {temFiltroMembroAtivo
+                        ? `Exibindo ${membrosFiltrados.length} de ${membrosLista.length} membros`
+                        : `${membrosLista.length} ${membrosLista.length === 1 ? 'membro cadastrado' : 'membros cadastrados'}`}
+                    </span>
+                  </div>
+
+                  {/* Barra de Pesquisa e Filtros */}
+                  <div className='membros-filtros-toolbar'>
+                    <div className='membros-busca-box'>
+                      <Search size={17} className='membros-busca-icone' />
+                      <input
+                        type='text'
+                        className='membros-busca-input'
+                        placeholder='Buscar por nome, e-mail, cargo ou cadeira...'
+                        value={buscaMembro}
+                        onChange={(e) => {
+                          setBuscaMembro(e.target.value);
+                          setPaginaMembros(1);
+                        }}
+                      />
+                      {buscaMembro && (
+                        <button
+                          type='button'
+                          className='membros-busca-limpar'
+                          aria-label='Limpar pesquisa'
+                          onClick={() => {
+                            setBuscaMembro('');
+                            setPaginaMembros(1);
+                          }}
+                        >
+                          <X size={15} />
+                        </button>
+                      )}
+                    </div>
+
+                    <select
+                      className='membros-filtro-select'
+                      aria-label='Filtrar por cargo'
+                      value={filtroCargoMembro}
+                      onChange={(e) => {
+                        setFiltroCargoMembro(e.target.value);
+                        setPaginaMembros(1);
+                      }}
+                    >
+                      <option value='TODOS'>Todos os cargos</option>
+                      {cargosDisponiveis.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      className='membros-filtro-select'
+                      aria-label='Filtrar por vínculo de conta'
+                      value={filtroVinculoMembro}
+                      onChange={(e) => {
+                        setFiltroVinculoMembro(e.target.value);
+                        setPaginaMembros(1);
+                      }}
+                    >
+                      <option value='TODOS'>Todos os vínculos</option>
+                      <option value='COM_CONTA'>Com conta no portal</option>
+                      <option value='SEM_CONTA'>Sem conta vinculada</option>
+                    </select>
+
+                    {temFiltroMembroAtivo && (
+                      <button
+                        type='button'
+                        className='btn-limpar-filtros'
+                        onClick={handleLimparFiltrosMembros}
+                      >
+                        Limpar filtros
+                      </button>
+                    )}
+                  </div>
 
                   <div
                     className='invites-table-header'
@@ -417,19 +633,26 @@ export default function GestaoConteudo({
                   </div>
 
                   <div className='invites-table'>
-                    {membrosLista.length === 0 ? (
+                    {membrosExibidos.length === 0 ? (
                       <p style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
-                        Nenhum membro encontrado.
+                        {membrosLista.length === 0
+                          ? 'Nenhum membro encontrado.'
+                          : 'Nenhum membro corresponde aos filtros informados.'}
                       </p>
                     ) : (
-                      membrosLista.map((membro) => (
+                      membrosExibidos.map((membro) => (
                         <div
                           className='invites-table-content'
                           key={membro.id}
                           style={{ gridTemplateColumns: '2fr 2fr 2fr 1fr' }}
                         >
                           <div className='invites-table-content-nome'>
-                            {membro.name}
+                            <span>{membro.name}</span>
+                            {membro.cadeiraOcupacao && (
+                              <small className='membro-cadeira-sub'>
+                                Cadeira nº {membro.cadeiraOcupacao}
+                              </small>
+                            )}
                           </div>
 
                           <div
@@ -470,13 +693,93 @@ export default function GestaoConteudo({
                       ))
                     )}
                   </div>
+
+                  <Paginacao
+                    paginaAtual={paginaMembrosSegura}
+                    totalPaginas={totalPaginasMembros}
+                    onMudarPagina={setPaginaMembros}
+                  />
                 </div>
               )}
 
               {/* Tabela: Códigos de Convite */}
               {abaMembrosAdmin === 'CODIGOS' && (
                 <div className='invites'>
-                  <h3 className='invites-title'>Códigos de Convite</h3>
+                  <div className='invites-topo-bar'>
+                    <h3 className='invites-title'>Códigos de Convite</h3>
+                    <span className='membros-filtros-resumo'>
+                      {temFiltroConviteAtivo
+                        ? `Exibindo ${convitesFiltrados.length} de ${invites.length} códigos`
+                        : `${invites.length} ${invites.length === 1 ? 'código gerado' : 'códigos gerados'}`}
+                    </span>
+                  </div>
+
+                  <div className='membros-filtros-toolbar'>
+                    <div className='membros-busca-box'>
+                      <Search size={17} className='membros-busca-icone' />
+                      <input
+                        type='text'
+                        className='membros-busca-input'
+                        placeholder='Buscar por código de convite...'
+                        value={buscaConvite}
+                        onChange={(e) => {
+                          setBuscaConvite(e.target.value);
+                          setPaginaConvites(1);
+                        }}
+                      />
+                      {buscaConvite && (
+                        <button
+                          type='button'
+                          className='membros-busca-limpar'
+                          aria-label='Limpar pesquisa de código'
+                          onClick={() => {
+                            setBuscaConvite('');
+                            setPaginaConvites(1);
+                          }}
+                        >
+                          <X size={15} />
+                        </button>
+                      )}
+                    </div>
+
+                    <select
+                      className='membros-filtro-select'
+                      aria-label='Filtrar por autoridade'
+                      value={filtroRoleConvite}
+                      onChange={(e) => {
+                        setFiltroRoleConvite(e.target.value);
+                        setPaginaConvites(1);
+                      }}
+                    >
+                      <option value='TODOS'>Todas as autoridades</option>
+                      <option value='MEMBER'>Membro</option>
+                      <option value='ADMIN'>Administrador</option>
+                    </select>
+
+                    <select
+                      className='membros-filtro-select'
+                      aria-label='Filtrar por status do código'
+                      value={filtroStatusConvite}
+                      onChange={(e) => {
+                        setFiltroStatusConvite(e.target.value);
+                        setPaginaConvites(1);
+                      }}
+                    >
+                      <option value='TODOS'>Todos os status</option>
+                      <option value='DISPONIVEL'>Disponíveis</option>
+                      <option value='UTILIZADO'>Utilizados</option>
+                    </select>
+
+                    {temFiltroConviteAtivo && (
+                      <button
+                        type='button'
+                        className='btn-limpar-filtros'
+                        onClick={handleLimparFiltrosConvites}
+                      >
+                        Limpar filtros
+                      </button>
+                    )}
+                  </div>
 
                   <div
                     className='invites-table-header'
@@ -489,12 +792,14 @@ export default function GestaoConteudo({
                   </div>
 
                   <div className='invites-table'>
-                    {invites.length === 0 ? (
+                    {convitesExibidos.length === 0 ? (
                       <p style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
-                        Nenhum código gerado ainda.
+                        {invites.length === 0
+                          ? 'Nenhum código gerado ainda.'
+                          : 'Nenhum código corresponde aos filtros informados.'}
                       </p>
                     ) : (
-                      invites.map((invite) => {
+                      convitesExibidos.map((invite) => {
                         const ehAdmin = invite.role === 'ADMIN';
 
                         return (
@@ -530,7 +835,7 @@ export default function GestaoConteudo({
                             </div>
 
                             <div className='invites-table-content-actions'>
-                              <button onClick={() => handleDeleteCode(invite.id)}>
+                              <button type='button' onClick={() => handleDeleteCode(invite.id)}>
                                 EXCLUIR
                               </button>
                             </div>
@@ -539,6 +844,12 @@ export default function GestaoConteudo({
                       })
                     )}
                   </div>
+
+                  <Paginacao
+                    paginaAtual={paginaConvitesSegura}
+                    totalPaginas={totalPaginasConvites}
+                    onMudarPagina={setPaginaConvites}
+                  />
                 </div>
               )}
 

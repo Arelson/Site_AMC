@@ -442,9 +442,153 @@
   border: 1px solid var(--amc-border-strong);
 }
 
+/* ================= BARRA DE PESQUISA E FILTROS (MEMBROS / CONVITES) ================= */
+.invites-topo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.invites-topo-bar .invites-title {
+  margin-bottom: 0;
+}
+
+.membros-filtros-resumo {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--amc-text-muted);
+  background-color: var(--amc-surface-subtle);
+  border: 1px solid var(--amc-border);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.membros-filtros-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.membros-busca-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  min-width: 220px;
+  background-color: var(--amc-surface-subtle);
+  border: 1px solid var(--amc-border-strong);
+  border-radius: 10px;
+  padding: 0 12px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.membros-busca-box:focus-within {
+  border-color: var(--amc-navy);
+  background-color: var(--amc-surface);
+  box-shadow: var(--amc-focus-ring);
+}
+
+.membros-busca-icone {
+  color: var(--amc-text-muted);
+  flex-shrink: 0;
+}
+
+.membros-busca-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  padding: 10px 10px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: var(--amc-text);
+}
+
+.membros-busca-input::placeholder {
+  color: #94a3b8;
+}
+
+.membros-busca-limpar {
+  background: transparent;
+  border: none;
+  color: var(--amc-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.membros-busca-limpar:hover {
+  background-color: #e2e8f0;
+  color: var(--amc-navy);
+}
+
+.membros-filtro-select {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--amc-border-strong);
+  background-color: var(--amc-surface-subtle);
+  color: var(--amc-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.membros-filtro-select:focus {
+  border-color: var(--amc-navy);
+  background-color: var(--amc-surface);
+  box-shadow: var(--amc-focus-ring);
+}
+
+.btn-limpar-filtros {
+  background-color: var(--amc-surface);
+  color: var(--amc-navy);
+  border: 1px solid var(--amc-border-strong);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-limpar-filtros:hover {
+  background-color: var(--amc-navy);
+  border-color: var(--amc-navy);
+  color: #ffffff;
+}
+
+.invites-table-content-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.membro-cadeira-sub {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--amc-text-muted);
+}
+
 @media (max-width: 680px) {
   .invites {
     padding: 16px;
+  }
+
+  .membros-filtro-select,
+  .btn-limpar-filtros {
+    width: 100%;
   }
 
   .gestao-conteudo-content-title-adm-h1 {
