@@ -21,7 +21,8 @@ import logo_UFMA from '../assets/logo_ufma.png';
 import logo_ifma from '../assets/logo_ifma.png';
 import logo_creama from '../assets/LOGO-CREA-MA.png';
 import logo_UEMA from '../assets/logo-uema-site.png';
-import logo_AUDEN from '../assets/AUDEN.png'
+import logo_AUDEN from '../assets/AUDEN.png';
+import logo_FACAM from '../assets/logo_FACAM.png'
 
 const apiURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -40,6 +41,13 @@ const AMIGOS_DA_CIENCIA = [
     sigla: 'MAXX',
     logo: logo_maXX,
     url: 'https://www.sejamaxx.com.br/'
+  },
+  {
+    id: 3,
+    nome: 'Faculdade do Maranhão',
+    sigla:'FACAM',
+    logo: logo_FACAM,
+    url: 'http://www.facam-ma.com.br/'
   }
 ];
 
